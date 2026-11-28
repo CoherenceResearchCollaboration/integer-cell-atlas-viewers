@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integer Cell Atlas · Fable explorer v1.0</title>
+<meta name="description" content="Interactive supplement to Kelly Heaton, Relational Necessity, Paper I v1.0. An independent reconstruction of the Integer Cell Atlas for the whole numbers 0 to 150. Runs offline.">
+<style>
+:root{ /* one working canvas with a control rail; a single light theme by choice, so that each colour keeps one meaning; system fonts only, so that nothing is fetched */
+  color-scheme:light;
+  --paper:#f3f4f6; --panel:#ffffff; --ink:#1c2430; --ink2:#5a6573; --rule:#d3d8df;
+  --count:#3a3f47; --c2:#0F8B7A; --c3:#6B5FCF; --c5:#C8881A; --c7:#C2477F; --cbig:#7A8AA0; --gold:#F2B632; --goldink:#7a5500;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace; --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans)}
+a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 18px 60px}
+header .eyebrow{font:500 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:0 0 6px}
+h1{font:500 30px/1.15 var(--serif);margin:0 0 6px;text-wrap:balance}
+h2{font:500 21px/1.25 var(--serif);margin:34px 0 8px;text-wrap:balance}
+h3{font:600 14px/1.3 var(--sans);margin:16px 0 6px}
+p{margin:6px 0;max-width:72ch}
+.status{color:var(--ink2);font-size:13.5px;max-width:92ch}
+.mut{color:var(--ink2);font-size:12.5px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.l{font:500 12px/1 var(--mono);color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+button{font:500 13px/1 var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:7px 10px;cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.sm{padding:5px 8px;font-size:12px}
+button.sm.on{box-shadow:inset 0 0 0 2px #1c2430}
+.pl{font-size:12.5px;margin:6px 0}.oml{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 6px}.tk{margin:6px 0}.tx{font-size:12px;color:var(--ink2);margin:2px 0 0 22px}
+input[type=range]{accent-color:var(--ink)}
+#N{width:min(300px,52vw)}
+input[type=number],input[type=text]{font:500 14px/1 var(--mono);padding:6px;border:1px solid var(--rule);border-radius:7px;background:var(--panel);color:var(--ink)}
+input[type=number]{width:64px}
+#seek{width:200px;font-weight:400;font-size:13px}
+#seekmsg{font-size:12.5px;color:var(--ink2)}
+.stops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:16px 0 0}
+.stopnote{margin:10px 0 0;background:var(--panel);border:1px solid var(--rule);border-left:5px solid var(--gold);border-radius:8px;padding:10px 14px}
+.stopnote p{max-width:96ch}
+.stopnote .q{font:500 18px/1.3 var(--serif);margin:0 0 4px}
+.stopnote .nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.withfig{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-start}.withfig>div:first-child{flex:1 1 420px}.fig{flex:0 1 340px}
+.loc{font:500 11.5px/1.3 var(--mono);color:var(--ink2)}
+.tag{display:inline-block;font:500 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:2px 5px;border-radius:4px;border:1px solid var(--ink2);color:var(--ink2);vertical-align:1px;white-space:nowrap}
+.tag.x{border-style:dashed}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;align-items:start}
+.main{min-width:0}.under{margin-top:14px}
+@media (max-width:980px){.work{display:flex;flex-direction:column}.main{display:contents}.stage{order:1}.rail{order:2}.under{order:3;margin-top:0}}
+.stage{position:relative;height:min(700px,86vh);min-height:420px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.stage svg{width:100%;flex:1 1 auto;min-height:0;display:block;touch-action:none;cursor:grab}
+.note{flex:0 0 auto;margin:10px 236px 0 10px;font-size:12.5px;line-height:1.4;background:rgba(255,255,255,.93);border:1px solid var(--rule);border-radius:8px;padding:7px 10px;max-width:640px}
+.note b{font-weight:600}
+.zoom{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.cross{flex:0 0 auto;align-self:flex-start;margin:0 10px 10px 10px;font:400 12px/1.3 var(--mono);color:var(--ink2);background:rgba(255,255,255,.93);border:1px solid var(--rule);border-radius:8px;padding:5px 8px}
+.rail{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.card h3{margin-top:0}
+label.ck{display:inline-flex;gap:5px;align-items:center;font-size:13px;margin:2px 10px 2px 0;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px}
+table.st{border-collapse:collapse;width:100%;font-size:13px}
+table.st td{padding:2px 0;border-bottom:1px solid var(--rule)} table.st td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.st .sy{font:400 11px/1 var(--mono);color:var(--ink2);margin-left:4px}
+#insp{max-height:360px;overflow:auto;font-size:13.5px}
+#insp .big{font:500 22px/1.15 var(--serif);margin:0 0 2px}
+#insp .id{font:400 12.5px/1.35 var(--mono);color:var(--ink2);max-width:none}
+#insp dl{margin:8px 0 0} #insp dt{font:600 12px/1.3 var(--sans);color:var(--ink2);margin-top:8px} #insp dd{margin:2px 0 0}
+.chip{font:400 12px/1.2 var(--mono);padding:3px 6px;border-radius:5px;margin:2px 3px 2px 0}
+.chip sub,.pl sub,table.t sub,.stopnote sub,.arrive sub{font-size:.78em;line-height:0}
+.arrive ul{margin:4px 0 0;padding-left:18px} .arrive li{margin:3px 0;max-width:80ch}
+.two{display:grid;gap:8px 28px} @media (min-width:860px){.two{grid-template-columns:1fr 1fr}}
+table.t{border-collapse:collapse;font-size:13.5px;margin:8px 0;display:block;overflow-x:auto;max-width:100%} table.t th,table.t td{border-bottom:1px solid var(--rule);padding:6px 12px 6px 0;text-align:left;vertical-align:top} table.t th{font:600 12px/1.3 var(--sans);color:var(--ink2)}
+table.t td.m{font-family:var(--mono);font-size:12.5px}
+.verdict{display:block;font-weight:600;font-size:13px;padding:6px 9px;border-radius:7px;border:1.5px solid var(--ink);margin:8px 0 4px;max-width:none}
+.verdict.bad{background:var(--ink);color:#fff}
+code{font-family:var(--mono);font-size:.92em}
+footer{margin-top:40px;font-size:13px;color:var(--ink2)}
+@media (max-width:640px){
+  .wrap{padding:16px 12px 48px} h1{font-size:25px} .stage{height:min(540px,76vh);min-height:360px}
+  .zoom{position:static;margin:8px 10px 0;justify-content:flex-end;flex-wrap:wrap} .note{margin:8px 10px 0} .oml{grid-template-columns:1fr 1fr} #seek{width:150px}
+}
+@media print{button,.zoom,.stops,input[type=range]{display:none!important} body{background:#fff} .stage{height:520px;break-inside:avoid} .card{break-inside:avoid}}
+section ul{max-width:86ch;padding-left:20px} section li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">Relational Necessity · Paper I · interactive supplement · independent reconstruction</p>
+  <h1>Integer Cell Atlas Explorer</h1>
+  <p class="status"><b>Version 1.0</b> · 27 November 2026 · supplements Kelly Heaton, <i>Relational Necessity: Paths, Attachments, and Invariants in the Integer Cell Atlas</i>, <a href="https://doi.org/10.5281/zenodo.24600070">Paper I v1.0</a>, and its <a href="https://doi.org/10.5281/zenodo.24600023">Reproducibility Companion</a> · whole numbers 0 to 150 · runs offline</p>
+  <p>Every whole number from 0 to 150 is a site. Counting joins each site to the next. Multiplying by a prime joins n to p × n. Where two routes must agree, arithmetic supplies a face; where faces must agree, a solid. Move the cutoff to admit the numbers one at a time, and click any number or cell to see what it touches.</p>
+  <noscript><p><b>This page needs JavaScript.</b> It runs entirely on your own computer and fetches nothing from the network.</p></noscript>
+  <p aria-label="Viewer credits" style="margin:0.45rem auto 0;padding:0.3rem 1rem;max-width:80rem;font-size:0.85rem;line-height:1.45;color:inherit">
+    Kelly B. Heaton and The Coherence Research Collaboration · <a href="https://www.lucernaveritas.ai/research-archive" style="color:inherit;text-decoration:underline">Lucerna Veritas</a><br>
+    Independent reconstruction and viewer developed with Fable (Claude, Anthropic). <a href="https://doi.org/10.5281/zenodo.24600070" style="color:inherit;text-decoration:underline">Cite the paper</a>. Please preserve credit and identify changes in forks. Request permission for republication or resale.
+  </p>
+</header>
+
+<section aria-label="Explorer">
+  <nav class="stops" aria-label="Stops that follow Paper I"><span class="l">Follow the paper</span><span id="stopbtns" class="grp"></span></nav>
+  <div class="stopnote" id="stopnote" aria-live="polite" hidden></div>
+  <div class="bar">
+    <div class="grp" id="views"><span class="l">Picture</span>
+      <button data-view="line">Count line</button><button data-view="spiral">Spiral</button><button data-view="lattice">Lattice</button></div>
+    <div class="grp" id="spsel"><span class="l">One turn =</span>
+      <button class="sm" data-sp="2">×2</button><button class="sm" data-sp="3">×3</button><button class="sm" data-sp="5">×5</button><button class="sm" data-sp="7">×7</button></div>
+    <div class="grp" id="rot"><span class="l">Turn</span><input type="range" id="yaw" min="-180" max="180" value="35" aria-label="Turn the lattice">
+      <span class="l">Tilt</span><input type="range" id="tilt" min="-85" max="85" value="18" aria-label="Tilt the lattice"></div>
+    <div class="grp" id="pols"><span class="l">Carrier</span>
+      <button data-pol="positive" title="Positive-only carrier: exactly the cells with base 1 or more">Positive only</button><button data-pol="listed" title="Explicit list: with the cup, site 0; a cup cube is listed once its primes multiply to at most the cutoff">Explicit list</button><button data-pol="counted" title="Counted cup: with the cup; every cup cube of admitted primes is counted">Counted cup</button></div>
+  </div>
+  <div class="bar">
+    <div class="grp"><span class="l">Cutoff</span><button class="sm" id="dn" aria-label="Cutoff one lower">◀</button>
+      <input type="range" id="N" min="0" max="150" value="30" aria-label="Cutoff"><button class="sm" id="up" aria-label="Cutoff one higher">▶</button>
+      <input type="number" id="Nbox" min="0" max="150" value="30" aria-label="Cutoff number"></div>
+    <div class="grp" id="jumps"><span class="l">Go to</span></div>
+    <form class="grp" id="seekf" autocomplete="off"><label class="l" for="seek">Find</label>
+      <input type="text" id="seek" placeholder="42 · B2(3) · Q({2,3},1)" aria-describedby="seekmsg"><button class="sm" type="submit">Find</button>
+      <span id="seekmsg" role="status"></span></form>
+  </div>
+
+  <div class="work">
+   <div class="main">
+    <div class="stage">
+      <div class="note" id="viewnote"></div>
+      <svg id="cv" role="img" aria-label="Drawing of the atlas at the chosen cutoff" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="zoom"><button class="sm" id="zin" aria-label="Zoom in">+</button><button class="sm" id="zout" aria-label="Zoom out">−</button><button class="sm" id="zfit">Fit</button><button class="sm" id="save" title="Save the current drawing as an SVG file. Its text stays text.">Save drawing</button></div>
+      <div class="cross" id="cross"></div>
+    </div>
+    <div class="two under">
+      <div class="card arrive" id="arrive"></div>
+      <div class="card"><h3 id="stt">At this cutoff</h3><div id="stats"></div></div>
+    </div>
+   </div>
+    <aside class="rail">
+      <div class="card"><h3>Show</h3>
+        <div id="shows"></div>
+        <h3>Primes</h3><div id="primes"></div>
+        <h3>Colour edges by</h3>
+        <label class="ck"><input type="radio" name="colm" id="col_op" value="op" checked> operation</label>
+        <label class="ck"><input type="radio" name="colm" id="col_share" value="share"> how many faces share them</label>
+        <div id="legend" style="margin-top:8px;font-size:12.5px"></div>
+      </div>
+      <div class="card"><h3>Selected</h3><div id="insp" aria-live="polite"></div></div>
+      <div class="card"><h3>Placement in three-dimensional space</h3><div id="plc"></div></div>
+    </aside>
+  </div>
+</section>
+
+<section>
+<h2>Read it with the paper</h2>
+<p>The proofs are in Paper I. This page lets you see the cells they are about. A solid tag, <span class="tag">Paper I</span>, marks a statement of the paper. A dashed tag, <span class="tag x">counted here</span>, marks something this page counts from the cells and the paper does not claim.</p>
+<table class="t"><tr><th>What you can see here</th><th>Where Paper I states it</th><th>Its finite check in the companion</th></tr>
+<tr><td>The cells and the three carriers</td><td>§2, Definition 2.1, Figure 2</td><td>The two ordered inventories, <code>sources/atlas.json</code> and <code>sources/fable_cells.json</code></td></tr>
+<tr><td>One loop stays open for each admitted prime</td><td>Theorem 6.1</td><td>Proved in the paper</td></tr>
+<tr><td>Closed surfaces and 3-spaces that stay open, in the two carriers with the cup</td><td>Lemma 9.1, Theorem 9.2</td><td>Proved in the paper</td></tr>
+<tr><td>The edges and faces can be placed in three-dimensional space through cutoff 9 and not from 10. Four dimensions are enough at 10.</td><td>Theorem 11.1, Lemma 11.2, Figures 6 and 7</td><td>Annulus and seam check; cutoff-9 certificate; the six restoring and three nonrestoring omissions; cutoff-10 subset certificates</td></tr>
+<tr><td>From 15 no order of the faces around every edge suits every site</td><td>§11.2</td><td>Cutoff-14 rotation certificate</td></tr>
+<tr><td>Site 2 fails on its own at 21. Sixty sites do by 150, with 1,280 and 29 shared pairs.</td><td>§11.2, Figure 8</td><td>Cutoff-20 link rotations and cutoff-21 cone; local-link census</td></tr>
+</table>
+<p>This page does not show Sections 3 to 5 of the paper (paths and attachments at cutoffs 6 and 42) or Section 12 (the physical comparison). The integrated viewer by BOING! and Sol, a separate supplement to the same paper, shows those.</p>
+
+<h2>Words here, symbols in the paper</h2>
+<p>This page uses plain words. The paper uses symbols. Each row gives both, so that either can be read with the other. The box "Selected" shows both names for whatever you click.</p>
+<table class="t"><tr><th>Here</th><th>In Paper I</th><th>What it is</th></tr>
+<tr><td>site n</td><td class="m">Q(∅,n)</td><td>A whole number.</td></tr>
+<tr><td>the cup</td><td class="m">site 0</td><td>Zero. Multiplying it by anything returns it.</td></tr>
+<tr><td>count step n → n+1</td><td class="m">COUNT edge C(n) = P(∅,n)</td><td>One step of counting.</td></tr>
+<tr><td>×p edge n → pn</td><td class="m">multiplication edge E<sub>p</sub>(n) = Q({p},n)</td><td>One multiplication by the prime p.</td></tr>
+<tr><td>brick of p at n</td><td class="m">transport brick B<sub>p</sub>(n) = P({p},n)</td><td>A face. It records that counting one step and then multiplying by p ends where multiplying and then counting p steps ends.</td></tr>
+<tr><td>square of p, q at n</td><td class="m">Q({p,q},n), written Q<sub>pq</sub>(n) in §11</td><td>A face. It records that ×p then ×q ends where ×q then ×p ends.</td></tr>
+<tr><td>room, cube, four-cell</td><td class="m">P({p,q},n), Q({p,q,r},n), P({p,q,r},n)</td><td>Solids of three and four dimensions, where faces must agree.</td></tr>
+<tr><td>cup loop, cup square, cup cube</td><td class="m">Q(S,0) for one, two, three primes</td><td>The same cells at the cup. All their corners are the one site 0.</td></tr>
+<tr><td>cutoff</td><td class="m">N</td><td>How far the numbers are admitted. A size, not a time.</td></tr>
+<tr><td>carrier: positive only, explicit list, counted cup</td><td class="m">X<sub>N,+</sub>, X<sub>N,list</sub>, X<sub>N</sub> with dimension cap D = 4</td><td>Which cells are admitted at a cutoff: without the cup, with the listed cup cells, or with every cup cell of the admitted primes.</td></tr>
+<tr><td>loops, closed surfaces, closed 3-spaces left unfilled</td><td class="m">ranks of H<sub>1</sub>, H<sub>2</sub>, H<sub>3</sub></td><td>Closed shapes in the atlas that no admitted cell fills.</td></tr>
+<tr><td>placed in three-dimensional space</td><td class="m">embedded in ℝ³</td><td>Put into space so that nothing touches unless the atlas joins it.</td></tr>
+<tr><td>annulus of 2, of 3, of 5</td><td class="m">𝒜<sub>2</sub>, 𝒜<sub>3</sub>, 𝒜<sub>5</sub> (script A, §11.1)</td><td>Three ring-shaped strips of faces at cutoff 10. They are not the annulus A<sub>3</sub> of §4.</td></tr>
+<tr><td>the two seams</td><td class="m">λ<sub>−</sub> = C(1) − E<sub>2</sub>(1), λ<sub>+</sub> = C[3,6] − E<sub>2</sub>(3)</td><td>The two closed curves on which all three annuli end.</td></tr>
+<tr><td>the ninth face</td><td class="m">F<sub>*</sub> = B<sub>3</sub>(2)</td><td>The disk whose rim has an edge inside each annulus.</td></tr>
+<tr><td>torus of 2 and 3</td><td class="m">T(1)</td><td>The annuli of 2 and of 3 together: a closed surface shaped like a doughnut.</td></tr>
+<tr><td>edge end</td><td class="m">germ</td><td>One end of an edge at a site.</td></tr>
+<tr><td>the pattern around a site</td><td class="m">link</td><td>Its edge ends, joined wherever a face has a corner between them.</td></tr>
+<tr><td>an order of the faces around every edge that suits every site</td><td class="m">planar rotation system</td><td>A choice of which face follows which around each edge, with every link drawable on a sphere.</td></tr>
+<tr><td>a site fails on its own</td><td class="m">its link is nonplanar</td><td>The pattern around that one site cannot be drawn on a sphere.</td></tr>
+</table>
+
+<h2>Three pictures, and none of them is the geometry</h2>
+<p>The mathematics fixes which cells exist and which cell touches which. It does not fix lengths, angles or a space to sit in. Each picture keeps some facts exactly and chooses the rest.</p>
+<table class="t"><tr><th>Picture</th><th>Kind</th><th>Kept exactly</th><th>Chosen by the drawing</th></tr>
+<tr><td>Count line</td><td>Incidence diagram</td><td>Which numbers every edge joins; the order of counting; the cutoff at which every cell arrives (the columns under the line)</td><td>Arch heights. Arches cross <span id="t_arch"></span> times at 150 and no crossing is a site.</td></tr>
+<tr><td>Spiral</td><td>Projection that embeds one prime</td><td>One turn is one multiplication by the chosen prime, so its edges and bricks lie flat with no crossing, all the way to 150</td><td>Everything about the other primes, whose edges become straight chords</td></tr>
+<tr><td>Lattice</td><td>Shadow of a many-dimensional arrangement</td><td>Each ×p edge is the same step for its prime, so squares are true parallelograms and cubes true boxes</td><td>The directions of the steps and the viewing angle. Count steps have no fixed length here, and the cup is not a lattice point.</td></tr>
+</table>
+
+<h2>What this page counts for itself</h2>
+<p>These are counted from the cells on this page. They are not claims of Paper I. The package that carries this file checks them as stated.</p>
+<ul>
+<li><b>The positive-only carrier, above loops.</b> Its closed surfaces and 3-spaces left unfilled are counted from the cells. At every cutoff to 150 they equal the counts that Theorem 9.2 gives for the explicit list. The package recomputes them in exact arithmetic.</li>
+<li><b>A flat sheet.</b> In the positive-only carrier the edges alone cannot be drawn flat without crossing from cutoff 6: the sites 2, 3, 5 are each joined to each of 1, 4, 6. The original Atlas v0.1 results in the companion record the same cutoff. Edges and faces together leave the sheet at 4, with the first brick. The package checks both by trying every arrangement.</li>
+<li><b>The first witness at a failing site.</b> The pattern found when a site first fails is one witness. Others may exist. Pairs of sites that share a face of their first witnesses are a third kind of sharing, beside the two that the paper counts. The package checks that each of the sixty witnesses is a pattern that cannot be drawn on a sphere.</li>
+<li><b>Shared pairs below 150.</b> The paper gives the 1,280 and 29 pairs at cutoff 150. At other cutoffs this page counts them the same way. The package checks the data behind them against the companion's census: at every cutoff for the single-face repairs, and at 150 for both kinds of pair.</li>
+</ul>
+
+<h2>How to check this page</h2>
+<p>The page builds every cell from the rules in your browser. It does not read the companion's inventories. The package that carries this file holds its source, a script that rebuilds this file byte for byte, and two checks. The first compares the page with the public companion: cell for cell with both inventories, row for row with the 151-row census, all 511 selections of faces at cutoff 10, and the three cutoffs 10, 15 and 21. The second drives the page in a browser with the network switched off. See <code>README.md</code> and <code>VERIFICATION.md</code> beside this file.</p>
+
+<h2>Credits and status</h2>
+<p>This explorer supplements Kelly Heaton's <i>Relational Necessity</i>, Paper I v1.0. Kelly Heaton is the author of the paper and directed this work. The explorer and its reconstruction of the cells were written by Claude, from Anthropic, in sessions that the project record names Fable. The label Claude Fable 5.2 is recorded for these sessions, 26 and 27 November 2026. The companion's <code>PROVENANCE.md</code> records who contributed what to each result. The integrated viewer by BOING! and Sol is a separate program.</p>
+<p>The checks of this page were AI-assisted. At its first preprint release the paper had not had independent human review of its proofs.</p>
+<footer>Cutoff is a size, not a time. Moving the slider admits more numbers; it does not show anything happening. No physical claim is made on this page. · <a href="https://doi.org/10.5281/zenodo.24600070">Paper I v1.0</a> · <a href="https://doi.org/10.5281/zenodo.24600023">Reproducibility Companion</a></footer>
+</section>
+</div>
+
+<script>
+const DATA = {"thresholds":{"flatEdges":6,"flatFaces":4,"space3":10,"dimAt10":4,"rotations":15,"link":21},"vec":{"2":[100,0,0],"3":[0,100,0],"5":[0,0,100],"7":[133,-174,-21],"11":[-77,148,-143],"13":[-101,-128,148],"17":[131,-53,-169],"19":[-196,99,-3],"23":[43,-208,56],"29":[4,81,-204],"31":[-185,-50,107],"37":[119,-154,-103],"41":[-150,115,-112],"43":[-66,-187,96],"47":[63,-20,-210],"53":[-218,21,21],"59":[54,-211,-28],"61":[-79,75,-191],"67":[-160,-127,82],"71":[75,-122,-167],"73":[-197,54,-81],"79":[-41,-215,22],"83":[-17,-6,-219],"89":[-210,-61,19],"97":[33,-191,-105],"101":[-144,35,-162],"103":[-130,-176,25],"107":[4,-96,-198],"109":[-208,-26,-66],"113":[-43,-207,-59],"127":[-94,-28,-197],"131":[-179,-126,-24],"137":[-30,-157,-151],"139":[-168,-45,-135],"149":[-116,-175,-67]},"obs":{"w10":{"a2":["P{2}(1)","P{2}(2)"],"a3":["P{3}(1)","Q{2,3}(1)"],"a5":["P{2}(3)","P{2}(4)","P{5}(1)","Q{2,5}(1)"],"seamA":["P{}(1)","Q{2}(1)"],"seamB":["P{}(3)","P{}(4)","P{}(5)","Q{2}(3)"],"ninth":"P{3}(2)","rim":{"a2":["P{}(2)"],"a3":["Q{3}(2)"],"a5":["P{}(6)","P{}(7)","P{}(8)"]},"nine":["P{2}(1)","P{2}(2)","P{2}(3)","P{2}(4)","P{3}(1)","P{3}(2)","P{5}(1)","Q{2,3}(1)","Q{2,5}(1)"],"core":["P{2}(2)","P{3}(1)","P{3}(2)","P{5}(1)","Q{2,3}(1)","Q{2,5}(1)"],"b21":"P{2}(1)","b23":"P{2}(3)","b24":"P{2}(4)","pass":{"seven":{"faces":["P{2}(1)","P{2}(2)","P{3}(1)","P{3}(2)","P{5}(1)","Q{2,3}(1)","Q{2,5}(1)"],"surf":["P{2}(1)","P{2}(2)","P{3}(1)","Q{2,3}(1)"],"place":2,"other":["P{5}(1)","Q{2,5}(1)"],"leaveNinth":["P{}(2)","Q{3}(2)"],"leaveOther":["P{}(1)","Q{2}(1)"],"shared":["P{}(6)","P{}(7)","P{}(8)"]},"eight":{"faces":["P{2}(2)","P{2}(3)","P{2}(4)","P{3}(1)","P{3}(2)","P{5}(1)","Q{2,3}(1)","Q{2,5}(1)"],"surf":["P{2}(3)","P{2}(4)","P{3}(1)","P{5}(1)","Q{2,3}(1)","Q{2,5}(1)"],"place":6,"other":["P{2}(2)"],"leaveNinth":["P{}(6)","Q{3}(2)"],"leaveOther":["P{}(5)","Q{2}(3)"],"shared":["P{}(2)"]}}},"F":["P{11}(1)","P{11}(10)","P{11}(11)","P{11}(12)","P{11}(2)","P{11}(3)","P{11}(4)","P{11}(5)","P{11}(6)","P{11}(7)","P{11}(8)","P{11}(9)","P{13}(1)","P{13}(10)","P{13}(2)","P{13}(3)","P{13}(4)","P{13}(5)","P{13}(6)","P{13}(7)","P{13}(8)","P{13}(9)","P{17}(1)","P{17}(2)","P{17}(3)","P{17}(4)","P{17}(5)","P{17}(6)","P{17}(7)","P{19}(1)","P{19}(2)","P{19}(3)","P{19}(4)","P{19}(5)","P{19}(6)","P{23}(1)","P{23}(2)","P{23}(3)","P{23}(4)","P{23}(5)","P{29}(1)","P{29}(2)","P{29}(3)","P{29}(4)","P{2}(1)","P{2}(10)","P{2}(11)","P{2}(12)","P{2}(13)","P{2}(14)","P{2}(15)","P{2}(16)","P{2}(17)","P{2}(18)","P{2}(19)","P{2}(2)","P{2}(20)","P{2}(21)","P{2}(22)","P{2}(23)","P{2}(24)","P{2}(25)","P{2}(26)","P{2}(27)","P{2}(28)","P{2}(29)","P{2}(3)","P{2}(30)","P{2}(31)","P{2}(32)","P{2}(33)","P{2}(34)","P{2}(35)","P{2}(37)","P{2}(38)","P{2}(39)","P{2}(4)","P{2}(40)","P{2}(41)","P{2}(42)","P{2}(43)","P{2}(44)","P{2}(45)","P{2}(46)","P{2}(5)","P{2}(50)","P{2}(51)","P{2}(52)","P{2}(54)","P{2}(55)","P{2}(56)","P{2}(57)","P{2}(59)","P{2}(6)","P{2}(60)","P{2}(62)","P{2}(63)","P{2}(64)","P{2}(65)","P{2}(66)","P{2}(68)","P{2}(69)","P{2}(7)","P{2}(70)","P{2}(8)","P{2}(9)","P{31}(1)","P{31}(2)","P{31}(3)","P{37}(1)","P{37}(2)","P{37}(3)","P{3}(1)","P{3}(10)","P{3}(11)","P{3}(12)","P{3}(13)","P{3}(14)","P{3}(15)","P{3}(16)","P{3}(17)","P{3}(18)","P{3}(19)","P{3}(2)","P{3}(20)","P{3}(21)","P{3}(22)","P{3}(23)","P{3}(24)","P{3}(25)","P{3}(26)","P{3}(27)","P{3}(28)","P{3}(29)","P{3}(3)","P{3}(30)","P{3}(32)","P{3}(33)","P{3}(34)","P{3}(35)","P{3}(36)","P{3}(37)","P{3}(38)","P{3}(39)","P{3}(4)","P{3}(40)","P{3}(41)","P{3}(42)","P{3}(43)","P{3}(44)","P{3}(45)","P{3}(46)","P{3}(5)","P{3}(6)","P{3}(7)","P{3}(8)","P{3}(9)","P{41}(1)","P{41}(2)","P{43}(1)","P{43}(2)","P{47}(1)","P{47}(2)","P{53}(1)","P{59}(1)","P{5}(1)","P{5}(10)","P{5}(11)","P{5}(12)","P{5}(13)","P{5}(14)","P{5}(15)","P{5}(16)","P{5}(17)","P{5}(18)","P{5}(19)","P{5}(2)","P{5}(20)","P{5}(21)","P{5}(22)","P{5}(23)","P{5}(24)","P{5}(25)","P{5}(26)","P{5}(27)","P{5}(28)","P{5}(29)","P{5}(3)","P{5}(4)","P{5}(5)","P{5}(6)","P{5}(7)","P{5}(8)","P{5}(9)","P{61}(1)","P{67}(1)","P{71}(1)","P{73}(1)","P{7}(1)","P{7}(10)","P{7}(11)","P{7}(12)","P{7}(13)","P{7}(14)","P{7}(15)","P{7}(16)","P{7}(17)","P{7}(18)","P{7}(19)","P{7}(2)","P{7}(20)","P{7}(3)","P{7}(4)","P{7}(5)","P{7}(6)","P{7}(7)","P{7}(8)","P{7}(9)","Q{11,13}(1)","Q{2,11}(1)","Q{2,11}(2)","Q{2,11}(3)","Q{2,11}(4)","Q{2,11}(5)","Q{2,11}(6)","Q{2,13}(1)","Q{2,13}(2)","Q{2,13}(3)","Q{2,13}(4)","Q{2,13}(5)","Q{2,17}(1)","Q{2,17}(2)","Q{2,17}(3)","Q{2,17}(4)","Q{2,19}(1)","Q{2,19}(2)","Q{2,19}(3)","Q{2,23}(1)","Q{2,23}(2)","Q{2,23}(3)","Q{2,29}(1)","Q{2,29}(2)","Q{2,31}(1)","Q{2,31}(2)","Q{2,37}(1)","Q{2,37}(2)","Q{2,3}(1)","Q{2,3}(10)","Q{2,3}(11)","Q{2,3}(12)","Q{2,3}(13)","Q{2,3}(14)","Q{2,3}(15)","Q{2,3}(16)","Q{2,3}(17)","Q{2,3}(18)","Q{2,3}(19)","Q{2,3}(2)","Q{2,3}(20)","Q{2,3}(21)","Q{2,3}(22)","Q{2,3}(23)","Q{2,3}(24)","Q{2,3}(25)","Q{2,3}(3)","Q{2,3}(4)","Q{2,3}(5)","Q{2,3}(6)","Q{2,3}(7)","Q{2,3}(8)","Q{2,3}(9)","Q{2,41}(1)","Q{2,43}(1)","Q{2,47}(1)","Q{2,53}(1)","Q{2,59}(1)","Q{2,5}(1)","Q{2,5}(10)","Q{2,5}(11)","Q{2,5}(12)","Q{2,5}(13)","Q{2,5}(14)","Q{2,5}(15)","Q{2,5}(2)","Q{2,5}(3)","Q{2,5}(4)","Q{2,5}(5)","Q{2,5}(6)","Q{2,5}(7)","Q{2,5}(8)","Q{2,5}(9)","Q{2,61}(1)","Q{2,67}(1)","Q{2,71}(1)","Q{2,73}(1)","Q{2,7}(1)","Q{2,7}(10)","Q{2,7}(2)","Q{2,7}(3)","Q{2,7}(4)","Q{2,7}(5)","Q{2,7}(6)","Q{2,7}(7)","Q{2,7}(8)","Q{2,7}(9)","Q{3,11}(1)","Q{3,11}(2)","Q{3,11}(3)","Q{3,11}(4)","Q{3,13}(1)","Q{3,13}(2)","Q{3,13}(3)","Q{3,17}(1)","Q{3,17}(2)","Q{3,19}(1)","Q{3,19}(2)","Q{3,23}(1)","Q{3,23}(2)","Q{3,29}(1)","Q{3,31}(1)","Q{3,37}(1)","Q{3,41}(1)","Q{3,43}(1)","Q{3,47}(1)","Q{3,5}(1)","Q{3,5}(10)","Q{3,5}(2)","Q{3,5}(3)","Q{3,5}(4)","Q{3,5}(5)","Q{3,5}(6)","Q{3,5}(7)","Q{3,5}(8)","Q{3,5}(9)","Q{3,7}(1)","Q{3,7}(2)","Q{3,7}(3)","Q{3,7}(4)","Q{3,7}(5)","Q{3,7}(6)","Q{3,7}(7)","Q{5,11}(1)","Q{5,11}(2)","Q{5,13}(1)","Q{5,13}(2)","Q{5,17}(1)","Q{5,19}(1)","Q{5,23}(1)","Q{5,29}(1)","Q{5,7}(1)","Q{5,7}(2)","Q{5,7}(3)","Q{5,7}(4)","Q{7,11}(1)","Q{7,13}(1)","Q{7,17}(1)","Q{7,19}(1)"],"places":{"1":{"b":33,"k":"three against three","w":[0,165,198,219,276,295,305,324,334],"r":[[0,33],[12,33],[22,34],[29,38],[35,46],[40,58],[44,33],[106,62],[109,74],[112,33],[157,82],[159,86],[161,94],[163,106],[164,118],[165,33],[194,122],[195,134],[196,142],[197,146],[198,33],[218,143],[219,33],[225,33],[230,34],[234,38],[237,46],[240,58],[242,62],[244,74],[246,33],[271,82],[272,86],[273,94],[274,106],[275,118],[276,33],[291,122],[292,134],[293,142],[294,146],[295,33],[305,33],[309,39],[312,51],[314,57],[316,69],[318,87],[319,93],[320,111],[321,123],[322,129],[323,141],[324,33],[334,33],[341,55],[343,65],[345,85],[346,95],[347,115],[348,145],[349,35],[353,77],[354,91],[355,119],[356,133]],"c":[[0,34],[165,38],[198,38],[219,34],[276,38],[295,38],[305,34],[324,38],[334,38]]},"2":{"b":21,"k":"three against three","w":[112,123,165,176,198,209,246,276,295],"r":[[0,22],[4,33],[12,26],[14,39],[22,34],[23,51],[29,38],[30,57],[35,46],[36,69],[40,58],[41,87],[44,21],[55,21],[106,62],[107,93],[109,74],[110,111],[112,21],[123,21],[157,82],[158,123],[159,86],[160,129],[161,94],[162,141],[163,106],[164,118],[165,21],[176,21],[194,122],[195,134],[196,142],[197,146],[198,21],[209,21],[219,22],[220,44],[225,26],[226,52],[230,34],[231,68],[234,38],[235,76],[237,46],[238,92],[240,58],[241,116],[242,62],[243,124],[244,74],[245,148],[246,21],[257,21],[271,82],[272,86],[273,94],[274,106],[275,118],[276,21],[283,21],[291,122],[292,134],[293,142],[294,146],[295,21],[297,28],[306,66],[310,78],[313,102],[315,114],[317,138],[326,30],[335,42],[342,110],[344,130],[350,70]],"c":[[198,27],[209,27],[246,27],[276,27]]},"3":{"b":28,"k":"three against three","w":[55,66,176,187,209,211,246,324,334],"r":[[4,33],[5,44],[14,39],[15,52],[23,51],[24,68],[30,57],[31,76],[36,69],[37,92],[41,87],[42,116],[44,28],[55,28],[66,28],[107,93],[108,124],[110,111],[111,148],[112,28],[123,28],[134,28],[158,123],[160,129],[162,141],[176,28],[187,28],[209,28],[211,28],[221,66],[227,78],[232,102],[236,114],[239,138],[246,28],[264,28],[284,30],[298,42],[305,33],[307,99],[309,39],[311,117],[312,51],[314,57],[316,69],[318,87],[319,93],[320,111],[321,123],[322,129],[323,141],[324,28],[327,45],[334,28],[336,63],[351,105]],"c":[[176,41],[187,41],[209,32],[211,29],[246,41],[324,29],[334,32]]},"4":{"b":35,"k":"three against three","w":[134,144,187,188,211,212,257,283,297],"r":[[5,44],[6,55],[15,52],[16,65],[24,68],[25,85],[31,76],[32,95],[37,92],[38,115],[42,116],[43,145],[44,35],[55,35],[66,35],[76,35],[108,124],[111,148],[112,35],[134,35],[144,35],[187,35],[188,35],[211,35],[212,35],[220,44],[222,88],[226,52],[228,104],[231,68],[233,136],[235,76],[238,92],[241,116],[243,124],[245,148],[257,35],[265,35],[283,35],[285,40],[297,35],[299,56],[308,132],[328,60],[337,84],[352,140]],"c":[[187,39],[188,39],[211,39],[212,39],[257,54],[283,54],[297,39]]},"5":{"b":35,"k":"five ends all joined (one join made through a sixth end)","w":[55,76,84,112,144,152,165,212,266,276,324,349],"r":[[6,55],[7,66],[16,65],[17,78],[25,85],[26,102],[32,95],[33,114],[38,115],[39,138],[43,145],[55,35],[76,35],[84,35],[112,35],[144,35],[152,35],[165,35],[188,35],[189,35],[212,35],[213,42],[223,110],[229,130],[266,35],[276,35],[286,50],[300,70],[324,35],[329,75],[338,105],[341,55],[343,65],[345,85],[346,95],[347,115],[348,145],[349,35]],"c":[[76,49],[84,49],[144,65],[152,65],[165,41],[212,54],[266,41],[276,65],[324,49],[349,54]]},"6":{"b":35,"k":"five ends all joined","w":[55,66,112,123,165,189,190,246,284,326],"r":[[7,66],[8,77],[17,78],[18,91],[26,102],[27,119],[33,114],[34,133],[39,138],[55,35],[66,35],[84,35],[93,35],[112,35],[123,35],[152,35],[153,35],[165,35],[189,35],[190,35],[213,42],[214,49],[221,66],[224,132],[227,78],[232,102],[236,114],[239,138],[246,35],[257,35],[264,35],[267,36],[284,35],[287,60],[298,42],[301,84],[306,66],[310,78],[313,102],[315,114],[317,138],[326,35],[330,90],[335,42],[339,126]],"c":[[189,35],[190,35],[246,35]]},"7":{"b":40,"k":"three against three","w":[93,102,153,154,190,191,295,334,349],"r":[[8,77],[9,88],[18,91],[19,104],[27,119],[28,136],[34,133],[66,40],[93,40],[102,40],[123,40],[153,40],[154,40],[165,40],[190,40],[191,40],[198,40],[214,56],[215,56],[268,42],[288,70],[295,40],[302,98],[331,105],[334,40],[340,147],[349,40],[353,77],[354,91],[355,119],[356,133]],"c":[[93,69],[102,76],[153,76],[154,69],[190,76],[191,41],[295,69],[334,76],[349,76]]},"8":{"b":63,"k":"three against three","w":[154,155,191,192,215,216,265,285,299],"r":[[9,88],[10,99],[19,104],[20,117],[28,136],[66,63],[76,63],[102,63],[104,63],[123,63],[154,63],[155,63],[165,63],[191,63],[192,63],[198,63],[215,63],[216,63],[222,88],[228,104],[233,136],[265,63],[269,63],[285,63],[289,80],[299,63],[303,112],[332,120]],"c":[[191,79],[192,79],[215,79],[216,79],[265,98],[285,98],[299,79]]},"9":{"b":70,"k":"three against three","w":[104,105,192,193,216,217,264,327,336],"r":[[10,99],[11,110],[20,117],[21,130],[76,70],[104,70],[105,70],[123,70],[134,70],[155,70],[156,70],[165,70],[192,70],[193,70],[198,70],[216,70],[217,70],[264,70],[270,70],[290,90],[304,126],[307,99],[311,117],[327,70],[333,135],[336,70]],"c":[[192,109],[193,109],[216,89],[217,89],[264,109],[327,89],[336,89]]},"10":{"b":33,"k":"five ends all joined","w":[76,84,113,134,156,165,176,198,266,276,326],"r":[[1,121],[11,110],[13,143],[21,130],[45,33],[76,33],[84,33],[105,33],[113,33],[134,33],[156,33],[165,33],[166,55],[176,33],[193,50],[198,33],[199,77],[217,70],[223,110],[229,130],[247,60],[266,33],[276,33],[277,100],[283,33],[286,50],[296,140],[300,70],[325,150],[326,33],[342,110],[344,130],[350,70]],"c":[[76,49],[84,54],[113,59],[156,59],[276,59],[326,54]]},"11":{"b":60,"k":"three against three","w":[45,46,113,114,166,167,219,305,341],"r":[[0,60],[1,132],[2,132],[13,143],[45,60],[46,60],[84,60],[113,60],[114,60],[134,60],[166,60],[167,60],[176,60],[198,60],[199,77],[200,84],[218,143],[219,60],[248,66],[278,110],[305,60],[341,60],[353,77]],"c":[[45,83],[46,83],[113,83],[114,83],[166,76],[167,65],[219,83],[305,83],[341,76]]},"12":{"b":65,"k":"five ends all joined","w":[0,84,93,134,144,167,168,176,198,257,287,328],"r":[[0,65],[2,132],[3,143],[46,65],[47,65],[84,65],[93,65],[114,65],[115,65],[134,65],[144,65],[167,65],[168,65],[176,65],[198,65],[200,84],[201,91],[224,132],[249,72],[257,65],[265,65],[267,65],[279,120],[287,65],[301,84],[308,132],[328,65],[337,84]],"c":[[167,71],[168,71],[257,71]]},"13":{"b":70,"k":"three against three","w":[47,48,115,116,168,169,225,309,343],"r":[[0,70],[3,143],[12,70],[47,70],[48,70],[93,70],[115,70],[116,70],[144,70],[168,70],[169,70],[176,70],[198,70],[201,91],[202,98],[218,143],[225,70],[250,78],[280,130],[309,70],[343,70],[354,91]],"c":[[47,97],[48,97],[115,97],[116,97],[168,90],[169,77],[225,97],[309,97],[343,90]]},"14":{"b":45,"k":"five ends all joined","w":[0,12,93,102,116,117,144,176,198,209,268,295,335],"r":[[0,45],[12,45],[48,45],[49,45],[93,45],[102,45],[116,45],[117,45],[144,45],[169,70],[170,75],[176,45],[198,45],[202,98],[203,105],[209,45],[251,84],[268,45],[281,140],[288,70],[295,45],[297,45],[302,98],[335,45],[350,70]],"c":[[93,69],[102,74],[116,74],[117,69],[295,69],[335,74]]},"15":{"b":32,"k":"five ends all joined","w":[0,12,49,50,102,144,152,176,187,209,266,284,324],"r":[[0,32],[12,32],[49,32],[50,32],[102,32],[117,45],[118,48],[144,32],[152,32],[170,75],[171,80],[176,32],[187,32],[203,105],[204,112],[209,32],[252,90],[266,32],[282,150],[284,32],[324,32],[327,45],[329,75],[338,105],[351,105]],"c":[[49,89],[50,89],[144,74],[152,79],[176,44],[187,47],[266,47],[284,79],[324,89]]},"16":{"b":119,"k":"three against three","w":[118,119,171,172,204,205,269,289,303],"r":[[0,119],[12,119],[50,119],[51,119],[102,119],[104,119],[118,119],[119,119],[152,119],[171,119],[172,119],[187,119],[204,119],[205,119],[209,119],[253,119],[269,119],[289,119],[303,119]],"c":[[171,150],[172,150],[204,150],[205,150],[269,150],[289,150],[303,150]]},"17":{"b":90,"k":"three against three","w":[51,52,119,120,172,173,230,312,345],"r":[[0,90],[12,90],[22,90],[51,90],[52,90],[104,90],[119,90],[120,90],[152,90],[172,90],[173,90],[187,90],[205,119],[206,126],[209,90],[230,90],[254,102],[312,90],[345,90],[355,119]],"c":[[51,125],[52,125],[119,125],[120,125],[172,118],[173,101],[230,125],[312,125],[345,118]]},"18":{"b":95,"k":"five ends all joined","w":[0,12,22,104,105,152,153,173,174,187,209,264,290,330],"r":[[0,95],[12,95],[22,95],[52,95],[53,95],[104,95],[105,95],[120,95],[121,95],[152,95],[153,95],[173,95],[174,95],[187,95],[206,126],[207,133],[209,95],[255,108],[264,95],[267,95],[270,95],[290,95],[304,126],[330,95],[339,126]],"c":[[173,107],[174,107],[264,107]]},"19":{"b":100,"k":"three against three","w":[53,54,121,122,174,175,234,314,346],"r":[[0,100],[12,100],[22,100],[29,100],[53,100],[54,100],[105,100],[121,100],[122,100],[153,100],[174,100],[175,100],[187,100],[207,133],[208,140],[209,100],[234,100],[256,114],[314,100],[346,100],[356,133]],"c":[[53,139],[54,139],[121,139],[122,139],[174,132],[175,113],[234,139],[314,139],[346,132]]},"20":{"b":63,"k":"five ends all joined","w":[0,12,22,29,45,105,122,124,153,187,188,209,247,283,328],"r":[[0,63],[12,63],[22,63],[29,63],[45,63],[54,63],[56,63],[105,63],[122,63],[124,63],[153,63],[175,100],[177,105],[187,63],[188,63],[208,140],[209,63],[210,147],[247,63],[258,120],[277,100],[283,63],[285,63],[296,140],[328,63],[352,140]],"c":[[45,104],[105,99],[122,119],[124,119],[283,119],[328,104]]},"21":{"b":44,"k":"five ends all joined","w":[0,12,22,29,45,56,57,153,154,188,209,211,268,298,334],"r":[[0,44],[12,44],[22,44],[29,44],[45,44],[56,44],[57,44],[124,63],[125,66],[153,44],[154,44],[177,105],[178,110],[188,44],[209,44],[210,147],[211,44],[259,126],[268,44],[298,44],[331,105],[334,44],[336,63],[340,147],[351,105]],"c":[[56,109],[57,104],[153,104],[154,109],[209,62],[211,65],[268,65],[298,109],[334,104]]},"22":{"b":69,"k":"five ends all joined","w":[0,4,12,22,29,45,46,125,126,154,188,211,219,248,306],"r":[[0,69],[4,69],[12,69],[22,69],[29,69],[45,69],[46,69],[57,69],[58,69],[125,69],[126,69],[154,69],[178,110],[179,115],[188,69],[211,69],[219,69],[220,69],[248,69],[260,132],[278,110],[306,69],[342,110]],"c":[[45,109],[46,114],[125,114],[126,109],[219,109],[306,114]]},"23":{"b":120,"k":"three against three","w":[58,59,126,127,179,180,237,316,347],"r":[[4,120],[12,120],[22,120],[29,120],[35,120],[46,120],[58,120],[59,120],[126,120],[127,120],[154,120],[179,120],[180,120],[188,120],[211,120],[237,120],[261,138],[316,120],[347,120]],"c":[[58,150],[59,150],[126,150],[127,150],[179,150],[180,137],[237,150],[316,150],[347,150]]},"24":{"b":125,"k":"five ends all joined","w":[4,12,22,29,35,46,47,154,155,180,181,188,211,265,279,332],"r":[[4,125],[12,125],[22,125],[29,125],[35,125],[46,125],[47,125],[59,125],[60,125],[127,125],[128,125],[154,125],[155,125],[180,125],[181,125],[188,125],[211,125],[249,125],[262,144],[265,125],[269,125],[279,125],[332,125]],"c":[[180,143],[181,143],[265,143]]},"25":{"b":150,"k":"five ends all joined","w":[4,12,22,29,35,47,60,61,128,129,155,188,189,211,263,286,329],"r":[[4,150],[12,150],[22,150],[29,150],[35,150],[47,150],[60,150],[61,150],[128,150],[129,150],[155,150],[181,150],[182,150],[188,150],[189,150],[211,150],[263,150],[286,150],[329,150]],"c":[[60,150],[61,150],[128,150],[129,150],[188,150],[189,150],[263,150],[286,150],[329,150]]},"26":{"b":81,"k":"five ends all joined","w":[4,12,14,22,29,35,47,48,129,130,155,189,211,225,250,310],"r":[[4,81],[12,81],[14,81],[22,81],[29,81],[35,81],[47,81],[48,81],[61,81],[62,81],[129,81],[130,81],[155,81],[182,130],[183,135],[189,81],[211,81],[225,81],[226,81],[250,81],[280,130],[310,81],[344,130]],"c":[[47,129],[48,134],[129,134],[130,129],[225,129],[310,134]]},"28":{"b":87,"k":"five ends all joined","w":[4,14,22,29,35,48,49,131,132,156,189,211,212,251,297,337],"r":[[4,87],[14,87],[22,87],[29,87],[35,87],[48,87],[49,87],[63,87],[64,87],[131,87],[132,87],[156,87],[184,140],[185,145],[189,87],[211,87],[212,87],[251,87],[281,140],[297,87],[299,87],[337,87],[352,140]],"c":[[48,139],[49,144],[131,144],[132,139],[297,139],[337,144]]},"29":{"b":150,"k":"three against three","w":[64,65,132,133,185,186,240,318,348],"r":[[4,150],[14,150],[22,150],[29,150],[35,150],[40,150],[49,150],[64,150],[65,150],[132,150],[133,150],[156,150],[185,150],[186,150],[189,150],[212,150],[240,150],[318,150],[348,150]],"c":[[64,150],[65,150],[132,150],[133,150],[185,150],[186,150],[240,150],[318,150],[348,150]]},"30":{"b":35,"k":"five ends all joined","w":[4,22,49,50,113,156,189,190,212,266,284,326],"r":[[4,35],[14,39],[22,35],[29,38],[35,46],[40,58],[49,35],[50,35],[65,60],[67,62],[113,35],[133,90],[135,93],[156,35],[186,150],[189,35],[190,35],[212,35],[247,60],[252,90],[266,35],[282,150],[284,35],[287,60],[325,150],[326,35],[330,90]],"c":[[49,61],[50,59],[113,61],[156,59],[189,59],[190,61],[266,61],[284,61],[326,59]]},"33":{"b":68,"k":"five ends all joined","w":[4,5,14,22,29,35,40,51,69,70,106,113,114,190,212,221,248,305],"r":[[4,68],[5,68],[14,68],[22,68],[29,68],[35,68],[40,68],[51,68],[69,68],[70,68],[106,68],[113,68],[114,68],[136,99],[137,102],[190,68],[212,68],[221,68],[248,68],[305,68],[307,99]],"c":[[4,98],[5,101],[69,150],[70,150],[113,150],[114,150],[221,150],[248,101],[305,150]]},"34":{"b":105,"k":"five ends all joined","w":[5,14,22,23,29,35,40,51,52,106,114,137,138,190,212,230,254,313],"r":[[5,105],[14,105],[22,105],[23,105],[29,105],[35,105],[40,105],[51,105],[52,105],[70,105],[71,105],[106,105],[114,105],[137,105],[138,105],[190,105],[212,105],[230,105],[231,105],[254,105],[313,105]],"c":[[51,150],[52,150],[137,150],[138,150],[230,150],[313,150]]},"35":{"b":72,"k":"five ends all joined","w":[5,14,23,29,35,40,52,71,72,106,114,190,191,212,213,288,300,349],"r":[[5,72],[14,72],[23,72],[29,72],[35,72],[40,72],[52,72],[71,72],[72,72],[106,72],[114,72],[138,105],[139,108],[190,72],[191,72],[212,72],[213,72],[288,72],[300,72],[331,105],[338,105],[349,72]],"c":[[71,107],[72,104],[190,104],[191,107],[212,104],[213,107],[288,107],[300,107],[349,104]]},"38":{"b":117,"k":"five ends all joined","w":[5,14,23,29,30,35,40,53,54,106,109,115,141,142,191,213,234,256,315],"r":[[5,117],[14,117],[23,117],[29,117],[30,117],[35,117],[40,117],[53,117],[54,117],[73,117],[74,117],[106,117],[109,117],[115,117],[141,117],[142,117],[191,117],[213,117],[234,117],[235,117],[256,117],[315,117]],"c":[[53,150],[54,150],[141,150],[142,150],[234,150],[315,150]]},"39":{"b":80,"k":"five ends all joined","w":[5,14,15,23,30,35,40,54,74,75,106,109,115,116,191,213,227,250,309],"r":[[5,80],[14,80],[15,80],[23,80],[30,80],[35,80],[40,80],[54,80],[74,80],[75,80],[106,80],[109,80],[115,80],[116,80],[142,117],[143,120],[191,80],[213,80],[227,80],[250,80],[309,80],[311,117]],"c":[[14,116],[15,119],[74,150],[75,150],[115,150],[116,150],[227,150],[250,119],[309,150]]},"40":{"b":123,"k":"five ends all joined","w":[5,15,23,30,35,40,54,56,106,109,116,143,145,191,192,213,258,285,332],"r":[[5,123],[15,123],[23,123],[30,123],[35,123],[40,123],[54,123],[56,123],[75,123],[77,123],[106,123],[109,123],[116,123],[143,123],[145,123],[191,123],[192,123],[213,123],[258,123],[285,123],[289,123],[332,123]],"c":[[54,150],[56,150],[143,150],[145,150],[285,150],[332,150]]},"42":{"b":49,"k":"five ends all joined","w":[5,35,56,57,116,117,192,213,214,268,298,335],"r":[[5,49],[15,52],[23,51],[30,57],[35,49],[40,58],[56,49],[57,49],[78,84],[79,86],[106,62],[109,74],[116,49],[117,49],[146,126],[147,129],[157,82],[192,49],[213,49],[214,49],[251,84],[259,126],[268,49],[298,49],[301,84],[335,49],[339,126]],"c":[[56,85],[57,83],[116,83],[117,85],[213,83],[214,85],[268,85],[298,85],[335,83]]},"44":{"b":135,"k":"five ends all joined","w":[5,6,15,23,30,35,40,57,58,106,109,117,148,149,157,159,192,214,220,260,308],"r":[[5,135],[6,135],[15,135],[23,135],[30,135],[35,135],[40,135],[57,135],[58,135],[80,135],[81,135],[106,135],[109,135],[117,135],[148,135],[149,135],[157,135],[159,135],[192,135],[214,135],[220,135],[222,135],[260,135],[308,135]],"c":[[57,150],[58,150],[148,150],[149,150],[220,150],[308,150]]},"45":{"b":92,"k":"five ends all joined","w":[6,15,23,30,35,40,58,81,82,106,109,117,118,157,159,192,193,214,252,290,327],"r":[[6,92],[15,92],[23,92],[30,92],[35,92],[40,92],[58,92],[81,92],[82,92],[106,92],[109,92],[117,92],[118,92],[149,135],[150,138],[157,92],[159,92],[192,92],[193,92],[214,92],[252,92],[290,92],[327,92],[333,135]],"c":[[81,150],[82,150],[117,150],[118,150],[192,134],[193,137],[252,137],[290,150],[327,150]]},"46":{"b":141,"k":"five ends all joined","w":[6,15,23,30,35,36,40,58,59,106,109,118,150,151,157,159,193,214,237,261,317],"r":[[6,141],[15,141],[23,141],[30,141],[35,141],[36,141],[40,141],[58,141],[59,141],[82,141],[83,141],[106,141],[109,141],[118,141],[150,141],[151,141],[157,141],[159,141],[193,141],[214,141],[237,141],[238,141],[261,141],[317,141]],"c":[[58,150],[59,150],[150,150],[151,150],[237,150],[317,150]]},"51":{"b":104,"k":"five ends all joined","w":[6,15,23,24,30,36,40,61,85,86,106,109,119,120,157,159,161,166,215,232,254,312],"r":[[6,104],[15,104],[23,104],[24,104],[30,104],[36,104],[40,104],[61,104],[85,104],[86,104],[106,104],[109,104],[119,104],[120,104],[157,104],[159,104],[161,104],[166,104],[215,104],[232,104],[254,104],[312,104]],"c":[[23,150],[24,150],[85,150],[86,150],[119,150],[120,150],[232,150],[254,150],[312,150]]},"55":{"b":112,"k":"five ends all joined","w":[6,7,16,24,30,36,40,63,88,89,106,109,121,157,159,161,163,166,167,215,223,278,341],"r":[[6,112],[7,112],[16,112],[24,112],[30,112],[36,112],[40,112],[63,112],[88,112],[89,112],[106,112],[109,112],[121,112],[157,112],[159,112],[161,112],[163,112],[166,112],[167,112],[215,112],[223,112],[278,112],[341,112]],"c":[[6,150],[7,150],[88,150],[89,150],[166,150],[167,150],[223,150],[278,150],[341,150]]},"57":{"b":116,"k":"five ends all joined","w":[7,16,24,30,31,36,40,64,90,91,106,109,121,122,157,159,161,163,167,216,236,256,314],"r":[[7,116],[16,116],[24,116],[30,116],[31,116],[36,116],[40,116],[64,116],[90,116],[91,116],[106,116],[109,116],[121,116],[122,116],[157,116],[159,116],[161,116],[163,116],[167,116],[216,116],[236,116],[256,116],[314,116]],"c":[[30,150],[31,150],[90,150],[91,150],[121,150],[122,150],[236,150],[256,150],[314,150]]},"60":{"b":65,"k":"five ends all joined","w":[16,65,67,106,122,124,167,168,216,247,287,328],"r":[[7,66],[16,65],[24,68],[31,76],[36,69],[41,87],[65,65],[67,65],[92,120],[94,122],[106,65],[109,74],[122,65],[124,65],[157,82],[159,86],[161,94],[163,106],[164,118],[167,65],[168,65],[216,65],[247,65],[258,120],[279,120],[287,65],[328,65]],"c":[[65,121],[67,119],[122,119],[124,121],[167,119],[168,121],[247,121],[287,121],[328,119]]},"63":{"b":128,"k":"five ends all joined","w":[7,16,24,31,36,41,68,95,96,107,109,124,125,157,159,161,163,164,168,194,216,217,259,304,336],"r":[[7,128],[16,128],[24,128],[31,128],[36,128],[41,128],[68,128],[95,128],[96,128],[107,128],[109,128],[124,128],[125,128],[157,128],[159,128],[161,128],[163,128],[164,128],[168,128],[194,128],[216,128],[217,128],[259,128],[304,128],[336,128]],"c":[[95,150],[96,150],[124,150],[125,150],[216,150],[217,150],[259,150],[304,150],[336,150]]},"65":{"b":132,"k":"five ends all joined","w":[7,16,17,24,31,36,41,69,97,98,107,109,125,157,159,161,163,164,168,169,194,217,229,280,343],"r":[[7,132],[16,132],[17,132],[24,132],[31,132],[36,132],[41,132],[69,132],[97,132],[98,132],[107,132],[109,132],[125,132],[157,132],[159,132],[161,132],[163,132],[164,132],[168,132],[169,132],[194,132],[217,132],[229,132],[280,132],[343,132]],"c":[[16,150],[17,150],[97,150],[98,150],[168,150],[169,150],[229,150],[280,150],[343,150]]},"66":{"b":77,"k":"five ends all joined","w":[7,8,24,31,36,69,70,109,125,126,169,217,221,248,306],"r":[[7,77],[8,77],[17,78],[24,77],[31,77],[36,77],[41,87],[69,77],[70,77],[98,132],[99,134],[107,93],[109,77],[125,77],[126,77],[157,82],[159,86],[161,94],[163,106],[164,118],[169,77],[194,122],[217,77],[221,77],[224,132],[248,77],[260,132],[306,77]],"c":[[7,131],[8,133],[69,133],[70,131],[125,131],[126,133],[221,133],[248,133],[306,131]]},"69":{"b":140,"k":"five ends all joined","w":[8,17,25,31,36,37,41,71,100,101,107,109,126,127,157,159,161,163,164,169,194,195,217,239,261,316],"r":[[8,140],[17,140],[25,140],[31,140],[36,140],[37,140],[41,140],[71,140],[100,140],[101,140],[107,140],[109,140],[126,140],[127,140],[157,140],[159,140],[161,140],[163,140],[164,140],[169,140],[194,140],[195,140],[217,140],[239,140],[261,140],[316,140]],"c":[[36,150],[37,150],[100,150],[101,150],[126,150],[127,150],[239,150],[261,150],[316,150]]},"70":{"b":77,"k":"five ends all joined","w":[8,31,71,72,109,127,169,170,199,217,288,300,350],"r":[[8,77],[17,78],[25,85],[31,77],[37,92],[41,87],[71,77],[72,77],[101,140],[103,142],[107,93],[109,77],[127,77],[157,82],[159,86],[161,94],[163,106],[164,118],[169,77],[170,77],[194,122],[195,134],[199,77],[217,77],[281,140],[288,77],[296,140],[300,77],[350,77]],"c":[[71,141],[72,139],[169,139],[170,141],[199,141],[217,139],[288,141],[300,141],[350,139]]},"78":{"b":91,"k":"five ends all joined","w":[9,17,18,25,41,74,75,129,130,157,159,171,200,227,250,310],"r":[[9,91],[17,91],[18,91],[25,91],[32,95],[37,92],[41,91],[74,91],[75,91],[107,93],[110,111],[129,91],[130,91],[157,91],[159,91],[161,94],[163,106],[164,118],[171,91],[194,122],[195,134],[196,142],[197,146],[200,91],[227,91],[250,91],[310,91]],"c":[[17,150],[18,150],[74,150],[75,150],[129,150],[130,150],[227,150],[250,150],[310,150]]},"84":{"b":91,"k":"five ends all joined","w":[9,18,25,41,78,79,131,132,159,172,200,201,251,301,337],"r":[[9,91],[18,91],[25,91],[32,95],[37,92],[41,91],[78,91],[79,91],[107,93],[110,111],[131,91],[132,91],[158,123],[159,91],[161,94],[163,106],[164,118],[172,91],[194,122],[195,134],[196,142],[197,146],[200,91],[201,91],[251,91],[301,91],[337,91]],"c":[[78,150],[79,150],[131,150],[132,150],[200,150],[201,150],[251,150],[301,150],[337,150]]},"90":{"b":95,"k":"five ends all joined","w":[18,32,37,81,82,107,133,135,161,173,174,201,252,290,330],"r":[[10,99],[18,95],[26,102],[32,95],[37,95],[42,116],[81,95],[82,95],[107,95],[110,111],[133,95],[135,95],[158,123],[160,129],[161,95],[163,106],[164,118],[173,95],[174,95],[194,122],[195,134],[196,142],[197,146],[201,95],[252,95],[290,95],[330,95]],"c":[[81,150],[82,150],[133,150],[135,150],[173,150],[174,150],[252,150],[290,150],[330,150]]},"102":{"b":119,"k":"five ends all joined","w":[11,19,26,27,33,38,42,85,86,110,137,138,163,164,177,203,232,254,313],"r":[[11,119],[19,119],[26,119],[27,119],[33,119],[38,119],[42,119],[85,119],[86,119],[108,124],[110,119],[137,119],[138,119],[158,123],[160,129],[162,141],[163,119],[164,119],[177,119],[194,122],[195,134],[196,142],[197,146],[203,119],[232,119],[254,119],[313,119]],"c":[[26,150],[27,150],[85,150],[86,150],[137,150],[138,150],[232,150],[254,150],[313,150]]},"105":{"b":112,"k":"five ends all joined","w":[11,87,110,138,139,163,177,178,203,204,331,338,351],"r":[[11,112],[20,117],[27,119],[33,114],[38,115],[42,116],[87,112],[108,124],[110,112],[138,112],[139,112],[158,123],[160,129],[162,141],[163,112],[164,118],[177,112],[178,112],[194,122],[195,134],[196,142],[197,146],[203,112],[204,112],[331,112],[338,112],[351,112]],"c":[[138,150],[139,150],[177,150],[178,150],[203,150],[204,150],[331,150],[338,150],[351,150]]},"110":{"b":121,"k":"five ends all joined","w":[1,11,20,27,33,38,42,88,89,110,140,164,178,179,204,223,278,342],"r":[[1,121],[11,121],[20,121],[27,121],[33,121],[38,121],[42,121],[88,121],[89,121],[108,124],[110,121],[140,121],[158,123],[160,129],[162,141],[164,121],[178,121],[179,121],[194,122],[195,134],[196,142],[197,146],[204,121],[223,121],[278,121],[342,121]],"c":[[1,150],[11,150],[88,150],[89,150],[178,150],[179,150],[223,150],[278,150],[342,150]]},"114":{"b":133,"k":"five ends all joined","w":[1,20,27,33,34,38,42,90,91,108,141,142,158,160,164,179,194,205,236,256,315],"r":[[1,133],[20,133],[27,133],[33,133],[34,133],[38,133],[42,133],[90,133],[91,133],[108,133],[111,148],[141,133],[142,133],[158,133],[160,133],[162,141],[164,133],[179,133],[194,133],[195,134],[196,142],[197,146],[205,133],[236,133],[256,133],[315,133]],"c":[[33,150],[34,150],[90,150],[91,150],[141,150],[142,150],[236,150],[256,150],[315,150]]},"120":{"b":125,"k":"five ends all joined","w":[1,92,94,108,143,145,158,180,181,194,258,279,332],"r":[[1,125],[21,130],[28,136],[34,133],[39,138],[43,145],[92,125],[94,125],[108,125],[111,148],[143,125],[145,125],[158,125],[160,129],[162,141],[180,125],[181,125],[194,125],[195,134],[196,142],[197,146],[206,126],[258,125],[279,125],[332,125]],"c":[[92,150],[94,150],[143,150],[145,150],[180,150],[181,150],[258,150],[279,150],[332,150]]},"126":{"b":133,"k":"five ends all joined","w":[2,21,34,95,96,146,147,160,182,206,207,259,304,339],"r":[[2,133],[21,133],[28,136],[34,133],[39,138],[43,145],[95,133],[96,133],[111,148],[146,133],[147,133],[160,133],[162,141],[182,133],[195,134],[196,142],[197,146],[206,133],[207,133],[259,133],[304,133],[339,133]],"c":[[95,150],[96,150],[146,150],[147,150],[206,150],[207,150],[259,150],[304,150],[339,150]]},"130":{"b":143,"k":"five ends all joined","w":[2,13,21,28,34,39,97,98,148,162,182,183,195,196,207,229,280,344],"r":[[2,143],[13,143],[21,143],[28,143],[34,143],[39,143],[43,145],[97,143],[98,143],[111,148],[148,143],[162,143],[182,143],[183,143],[195,143],[196,143],[197,146],[207,143],[229,143],[280,143],[344,143]],"c":[[13,150],[21,150],[97,150],[98,150],[182,150],[183,150],[229,150],[280,150],[344,150]]},"132":{"b":143,"k":"five ends all joined","w":[2,3,13,28,34,39,98,99,148,149,162,183,195,196,207,224,260,308],"r":[[2,143],[3,143],[13,143],[28,143],[34,143],[39,143],[43,145],[98,143],[99,143],[111,148],[148,143],[149,143],[162,143],[183,143],[195,143],[196,143],[197,146],[207,143],[224,143],[260,143],[308,143]],"c":[[2,150],[3,150],[98,150],[99,150],[148,150],[149,150],[224,150],[260,150],[308,150]]},"140":{"b":147,"k":"five ends all joined","w":[3,13,43,101,103,151,162,184,185,196,197,208,210,281,296,352],"r":[[3,147],[13,147],[43,147],[101,147],[103,147],[111,148],[151,147],[162,147],[184,147],[185,147],[196,147],[197,147],[208,147],[210,147],[281,147],[296,147],[352,147]],"c":[[101,150],[103,150],[184,150],[185,150],[208,150],[210,150],[281,150],[296,150],[352,150]]}}}};
+/*GEN-START*/
+const NMAX = 150, DCAP = 4;
+function primesUpTo(n){const o=[];for(let p=2;p<=n;p++){let ok=true;for(let d=2;d*d<=p;d++)if(p%d===0){ok=false;break}if(ok)o.push(p)}return o}
+const PR = primesUpTo(NMAX);
+const prod = a => a.reduce((x,y)=>x*y,1);
+const cid = (k,S,n) => k+'{'+S.join(',')+'}('+n+')';
+function squarefreeSets(limit,maxk){const out=[[]];(function rec(i,S,d){for(let j=i;j<PR.length;j++){if(d*PR[j]>limit)break;const T=S.concat(PR[j]);out.push(T);if(T.length<maxk)rec(j+1,T,d*PR[j])}})(0,[],1);return out}
+function subsets(S){const o=[[]];for(const p of S){const m=o.length;for(let i=0;i<m;i++)o.push(o[i].concat(p))}return o}
+function makeCell(k,S,n){
+  const d=prod(S), dim=S.length+(k==='P'?1:0), cs=new Set();
+  for(const T of subsets(S)){const e=prod(T);if(k==='Q')cs.add(n*e);else for(let x=n*e;x<=(n+1)*e;x++)cs.add(x)}
+  const corners=[...cs].sort((a,b)=>a-b), sides=[];
+  if(k==='Q'){S.forEach((p,i)=>{const T=S.filter((_,j)=>j!==i),sg=i%2?-1:1;sides.push([cid('Q',T,p*n),sg],[cid('Q',T,n),-sg])})}
+  else{sides.push([cid('Q',S,n+1),1],[cid('Q',S,n),-1]);S.forEach((p,i)=>{const T=S.filter((_,j)=>j!==i),sg=i%2?-1:1;for(let j=0;j<p;j++)sides.push([cid('P',T,p*n+j),-sg]);sides.push([cid('P',T,n),sg])})}
+  let rim=null;
+  if(k==='P'&&S.length===1){const p=S[0];rim=[[cid('P',[],n),1],[cid('Q',[p],n+1),1]];for(let j=p-1;j>=0;j--)rim.push([cid('P',[],p*n+j),-1]);rim.push([cid('Q',[p],n),-1])}
+  if(k==='Q'&&S.length===2){const p=S[0],q=S[1];rim=[[cid('Q',[p],n),1],[cid('Q',[q],p*n),1],[cid('Q',[p],q*n),-1],[cid('Q',[q],n),-1]]}
+  const born={};
+  if(n===0){born.positive=null;if(k==='P'){born.listed=d;born.counted=d}else if(!S.length){born.listed=0;born.counted=0}else{born.listed=d;born.counted=Math.max.apply(null,S)}}
+  else{const t=k==='Q'?n*d:(n+1)*d;born.positive=t;born.listed=t;born.counted=t}
+  for(const pol in born)if(born[pol]!==null&&born[pol]>NMAX)born[pol]=null;
+  return {id:cid(k,S,n),k:k,S:S,n:n,dim:dim,corners:corners,sides:sides,rim:rim,born:born};
+}
+function buildAtlas(){
+  const cells=[];
+  for(const S of squarefreeSets(NMAX,DCAP)){const d=prod(S);for(let n=0;n<=Math.floor(NMAX/d);n++)cells.push(makeCell('Q',S,n));if(S.length+1<=DCAP)for(let n=0;n<Math.floor(NMAX/d);n++)cells.push(makeCell('P',S,n))}
+  for(let i=0;i<PR.length;i++)for(let j=i+1;j<PR.length;j++)if(PR[i]*PR[j]>NMAX)cells.push(makeCell('Q',[PR[i],PR[j]],0));
+  return cells;
+}
+/*GEN-END*/
+if (typeof module !== 'undefined') module.exports = {buildAtlas};
+if (typeof document !== 'undefined') (function(){
+'use strict';
+const CELLS = buildAtlas(), BY = {}; CELLS.forEach(c => BY[c.id] = c);
+const COF = {}; CELLS.forEach(c => { new Set(c.sides.map(s => s[0])).forEach(f => (COF[f] = COF[f] || []).push(c.id)); });
+const isPrime = n => PR.includes(n);
+function factor(n){const f=[];for(const p of PR){if(p*p>n)break;let e=0;while(n%p===0){n/=p;e++}if(e)f.push([p,e])}if(n>1)f.push([n,1]);return f}
+const P3 = {}; for (let n=1;n<=NMAX;n++){const v=[0,0,0];for(const [p,e] of factor(n))for(let k=0;k<3;k++)v[k]+=e*DATA.vec[p][k]/100;P3[n]=v}
+const HEX = {count:'#3a3f47',2:'#0F8B7A',3:'#6B5FCF',5:'#C8881A',7:'#C2477F',big:'#7A8AA0',gold:'#F2B632',ink:'#1c2430'};
+const colP = p => HEX[p] || HEX.big;
+const SHARE = ['#c3c9d1','#c9a66b','#8a5a2b','#4a2545'];
+const TH = DATA.thresholds;
+const DEF = {pol:'listed', N:30, view:'line', sp:2, yaw:35, tilt:18, col:'op'};
+const st = {pol:DEF.pol, N:DEF.N, view:DEF.view, sp:DEF.sp, yaw:DEF.yaw, tilt:DEF.tilt, col:DEF.col, sel:null, lens:null, om:new Set(), fail:false, tie:null, stop:null,
+  show:{count:true,mult:true,faces:true,solids:true,four:true,labels:true}, pr:{2:true,3:true,5:true,7:true,big:true}};
+const POLNAME = {positive:'positive-only', listed:'explicit-list', counted:'counted-cup'}, VIEWNAME = {line:'count line', spiral:'spiral', lattice:'lattice'};
+const LENSES = ['a2','a3','a5','seams','ninth','all','p7','p8','r15'], TIES = ['resp','birth','crit'];
+const $ = id => document.getElementById(id), svg = $('cv');
+const f1 = x => x.toFixed(1);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', usub = x => String(x).replace(/\d/g, d => SUBD[d]);
+// names: plain words (nameOf), the symbol Paper I uses (sym), and the id of the same cell in the companion's atlas.json (compId)
+function nameOf(c){const s=c.S.join(', ');
+  if(c.k==='Q'){if(!c.S.length)return c.n===0?'the cup, site 0':'site '+c.n;
+    if(c.n===0)return ['','cup loop of '+s+' ('+s+' × 0 = 0)','cup square of '+s,'cup cube of '+s,'cup 4-cube of '+s][c.S.length];
+    return ['','×'+s+' edge '+c.n+' → '+c.S[0]*c.n,'square of '+s+' at '+c.n,'cube of '+s+' at '+c.n][c.S.length]}
+  return ['count step '+c.n+' → '+(c.n+1),'brick of '+s+' at '+c.n,'room of '+s+' at '+c.n,'four-cell of '+s+' at '+c.n][c.S.length]}
+function sym(c,html){const s=html?(x=>'<sub>'+x+'</sub>'):usub, S=c.S, n=c.n;
+  if(c.k==='Q')return !S.length?'site '+n:S.length===1?'E'+s(S[0])+'('+n+')':'Q({'+S.join(',')+'},'+n+')';
+  return !S.length?'C('+n+')':S.length===1?'B'+s(S[0])+'('+n+')':'P({'+S.join(',')+'},'+n+')'}
+const compId = c => c.k+':'+c.S.join(',')+':'+c.n;
+function parseCell(text){ // a number, a Paper I symbol, or an id from either companion inventory -> site number, cell id, or null
+  const t=String(text).trim().replace(/[₀-₉]/g,ch=>SUBD.indexOf(ch)).replace(/[\s_]/g,'').replace(/∅/g,'');
+  let m,k,S,n;
+  if((m=/^(?:site)?(\d{1,3})$/i.exec(t))){n=+m[1];return n<=NMAX?n:null}
+  if((m=/^C\((\d+)\)$/i.exec(t))){k='P';S=[];n=+m[1]}
+  else if((m=/^([EB])(\d+)\((\d+)\)$/i.exec(t))){k=m[1].toUpperCase()==='E'?'Q':'P';S=[+m[2]];n=+m[3]}
+  else if((m=/^Q(\d)(\d)\((\d+)\)$/i.exec(t))){k='Q';S=[+m[1],+m[2]];n=+m[3]}
+  else if((m=/^([QP])\(\{?([\d,]*)\}?,(\d+)\)$/i.exec(t))||(m=/^([QP])\{([\d,]*)\}\((\d+)\)$/i.exec(t))||(m=/^([QP]):([\d,]*):(\d+)$/i.exec(t))){k=m[1].toUpperCase();S=m[2]?m[2].split(',').filter(Boolean).map(Number):[];n=+m[3]}
+  else return null;
+  S.sort((a,b)=>a-b);const c=BY[cid(k,S,n)];
+  return c?(c.dim===0?c.n:c.id):null}
+const inCarrier = c => c.born[st.pol]!==null && c.born[st.pol]<=st.N;
+function primeOK(c){for(const p of c.S){if(p<=7){if(!st.pr[p])return false}else if(!st.pr.big)return false}return true}
+function kindOK(c){if(c.dim===0)return true;if(c.dim===1)return c.k==='P'?st.show.count:st.show.mult;if(c.dim===2)return st.show.faces;if(c.dim===3)return st.show.solids;return st.show.four}
+const vis = c => inCarrier(c) && primeOK(c) && kindOK(c);
+const LSTEP = 22, R0 = 40, DR = {2:64,3:110,5:170,7:230};
+function spPoint(t){const r=R0+DR[st.sp]*t,a=-Math.PI/2+2*Math.PI*t;return [r*Math.cos(a),r*Math.sin(a)]}
+function rot(v){const y=st.yaw*Math.PI/180,t=st.tilt*Math.PI/180,x1=v[0]*Math.cos(y)+v[2]*Math.sin(y),z1=-v[0]*Math.sin(y)+v[2]*Math.cos(y),y2=v[1]*Math.cos(t)-z1*Math.sin(t);return [x1*104,-y2*104]}
+function pos(n){
+  if(st.view==='line')return [n*LSTEP,0];
+  if(st.view==='spiral')return n===0?[0,0]:spPoint(Math.log(n)/Math.log(st.sp));
+  if(n===0){const o=rot(P3[1]);return [o[0]-70,o[1]+60]}
+  return rot(P3[n]);
+}
+let bb, vb=null, wantFit=true, renders=0, downAt=0; // renders counts drawings: a click counts only if the drawing did not change under the pointer
+function ext(x,y){if(x<bb.x0)bb.x0=x;if(x>bb.x1)bb.x1=x;if(y<bb.y0)bb.y0=y;if(y>bb.y1)bb.y1=y}
+function closure(id,acc){if(acc.has(id))return;acc.add(id);const c=BY[id];if(c)for(const s of c.sides)closure(s[0],acc)}
+function lineColour(c){
+  if(st.col==='share'){const k=(COF[c.id]||[]).filter(id=>inCarrier(BY[id])).length;return SHARE[Math.min(k,3)]}
+  return c.k==='P'?HEX.count:colP(c.S[0]);
+}
+function linePath(c){ // geometry of an edge in the current picture, as an SVG path
+  const a=c.corners[0], b=c.corners[c.corners.length-1], A=pos(a), B=pos(b);
+  if(c.k==='Q'&&c.n===0){const i=PR.indexOf(c.S[0]), ln=st.view==='line', an=ln?-2.2:-2.07+i*0.1795, r=ln?8+3*i:9;
+    const mx=A[0]+r*Math.cos(an), my=A[1]+r*Math.sin(an), ox=A[0]+2*r*Math.cos(an), oy=A[1]+2*r*Math.sin(an);ext(mx-r,my-r);ext(mx+r,my+r);
+    return `M${f1(A[0])},${f1(A[1])} A${r},${r} 0 1 1 ${f1(ox)},${f1(oy)} A${r},${r} 0 1 1 ${f1(A[0])},${f1(A[1])}`}
+  if(st.view==='line'&&c.k==='Q'){const rx=(B[0]-A[0])/2, ry=Math.min(rx,26*Math.sqrt(b-a));ext(A[0],-ry);ext(B[0],0);return `M${f1(A[0])},0 A${f1(rx)},${f1(ry)} 0 0 1 ${f1(B[0])},0`}
+  if(st.view==='spiral'&&c.k==='P'&&a>0){const t0=Math.log(a)/Math.log(st.sp),t1=Math.log(b)/Math.log(st.sp);let d='';for(let i=0;i<=6;i++){const p=spPoint(t0+(t1-t0)*i/6);ext(p[0],p[1]);d+=(i?'L':'M')+f1(p[0])+','+f1(p[1])}return d}
+  ext(A[0],A[1]);ext(B[0],B[1]);return `M${f1(A[0])},${f1(A[1])} L${f1(B[0])},${f1(B[1])}`;
+}
+// placement data: the cutoff-10 structure, the four bricks on C(1) at cutoff 15, and the link data of each failing site
+const OBS=DATA.obs, W10=OBS.w10, OF=OBS.F, ANC={a2:HEX[2],a3:HEX[3],a5:HEX[5]}, PASS={p7:W10.pass.seven,p8:W10.pass.eight};
+const R15={edge:cid('P',[],1), lanes:[2,3,5,7].map(p=>cid('P',[p],1)), chords:[cid('Q',[3,5],1),cid('P',[3],2),cid('P',[5],2)], sites:[1,2]};
+const annCol=i=>W10.a2.includes(i)?ANC.a2:W10.a3.includes(i)?ANC.a3:ANC.a5;
+function plc(v){const p=OBS.places[v];return p&&st.pol==='positive'&&p.b<=st.N?p:null}
+function tieSet(v,kind){const p=plc(v);if(!p)return [];
+  if(kind==='resp')return p.r.filter(e=>e[1]<=st.N).map(e=>OF[e[0]]);
+  if(kind==='birth')return p.w.map(i=>OF[i]);
+  return p.c.filter(e=>e[1]>=st.N).map(e=>OF[e[0]])}
+function tiedPlaces(v,kind){const mine=new Set(tieSet(v,kind)),out=[];if(!mine.size)return out;
+  for(const u in OBS.places){if(+u===v||!plc(+u))continue;if(tieSet(+u,kind).some(f=>mine.has(f)))out.push(+u)}return out}
+const pairMemo={};
+function pairStats(){ // pairs of failing sites that share a face of each kind at this cutoff, and the number of families under the first kind
+  const key=st.N;if(pairMemo[key])return pairMemo[key];
+  const vs=Object.keys(OBS.places).map(Number).filter(v=>plc(v)).sort((a,b)=>a-b), S={resp:{},crit:{}};
+  for(const k of ['resp','crit'])for(const v of vs)S[k][v]=new Set(tieSet(v,k));
+  const par={};vs.forEach(v=>par[v]=v);const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  let nr=0,nc=0;
+  for(let i=0;i<vs.length;i++)for(let j=i+1;j<vs.length;j++){const a=vs[i],b=vs[j];
+    let sh=false;for(const f of S.resp[a])if(S.resp[b].has(f)){sh=true;break}
+    if(sh){nr++;par[find(a)]=find(b)}
+    let sc=false;for(const f of S.crit[a])if(S.crit[b].has(f)){sc=true;break}
+    if(sc)nc++}
+  return pairMemo[key]={sites:vs.length,resp:nr,crit:nc,families:new Set(vs.map(find)).size}}
+function ringSites(){return st.lens==='p7'?[PASS.p7.place]:st.lens==='p8'?[PASS.p8.place]:st.lens==='r15'?R15.sites:[]}
+function marks(){const m=new Map(),add=(ids,col)=>ids.forEach(i=>m.set(i,col));
+  if(st.lens==='r15'){m.set(R15.edge,HEX.gold);R15.lanes.forEach(i=>m.set(i,colP(BY[i].S[0])));add(R15.chords,HEX.ink)}
+  else if(st.lens){const A=k=>add(W10[k],ANC[k]),seams=()=>add(W10.seamA.concat(W10.seamB),HEX.ink);
+    if(st.lens==='all'){A('a2');A('a3');A('a5');seams();m.set(W10.ninth,HEX.gold)}
+    else if(st.lens==='seams')seams();
+    else if(st.lens==='ninth'){m.set(W10.ninth,HEX.gold);for(const k of ['a2','a3','a5'])add(W10.rim[k],ANC[k])}
+    else if(PASS[st.lens]){const p=PASS[st.lens];p.surf.concat(p.other).forEach(i=>m.set(i,annCol(i)));add(p.leaveOther,HEX.ink);add(p.leaveNinth.concat(p.shared),HEX.gold);m.set(W10.ninth,HEX.gold)}
+    else{A(st.lens);seams()}}
+  if(st.tie&&typeof st.sel==='number')tieSet(st.sel,st.tie).forEach(i=>m.set(i,HEX.gold));
+  return m}
+function glyph(c,x,y,hl,isNew,ring){
+  const s=4.4, fill=st.col==='share'?SHARE[Math.min((COF[c.id]||[]).filter(id=>inCarrier(BY[id])).length,3)]:colP(c.S[0]), stroke=st.col==='share'?HEX.ink:colP(c.S[c.S.length-1]);
+  const dash=c.n===0?' stroke-dasharray="2 1.6"':''; let sh;
+  if(c.dim===2&&c.k==='P')sh=`<rect x="${f1(x-s*1.25)}" y="${f1(y-s*.7)}" width="${f1(s*2.5)}" height="${f1(s*1.4)}" fill="${fill}" fill-opacity=".6" stroke="${stroke}" stroke-width="1"${dash}/>`;
+  else if(c.dim===2)sh=`<rect x="${f1(x-s*.9)}" y="${f1(y-s*.9)}" width="${f1(s*1.8)}" height="${f1(s*1.8)}" fill="${fill}" fill-opacity=".6" stroke="${stroke}" stroke-width="1.6"${dash}/>`;
+  else if(c.dim===3){const r=s*1.25;sh=`<polygon points="${f1(x)},${f1(y-r)} ${f1(x+r)},${f1(y)} ${f1(x)},${f1(y+r)} ${f1(x-r)},${f1(y)}" fill="${fill}" fill-opacity="${c.k==='Q'?1:.22}" stroke="${stroke}" stroke-width="1.5"${dash}/>`}
+  else{let pts='';for(let i=0;i<10;i++){const r=i%2?s*.6:s*1.45,a=-Math.PI/2+i*Math.PI/5;pts+=f1(x+r*Math.cos(a))+','+f1(y+r*Math.sin(a))+' '}sh=`<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`}
+  ext(x-10,y-7);ext(x+10,y+7);
+  const box=a=>`<rect x="${f1(x-8.5)}" y="${f1(y-5.2)}" width="17" height="10.4" rx="2.6" ${a}/>`; // a mark behind the marker; rows are 11 apart, so marks never overlap
+  return `<g data-id="${c.id}" style="cursor:pointer">${hl?box(`fill="${hl===true?HEX.gold:hl}" fill-opacity=".85"`):''}${ring?box(`fill="none" stroke="${HEX.ink}" stroke-width="1.4"`):''}${sh}${isNew?`<circle cx="${f1(x-7)}" cy="${f1(y)}" r="1.15" fill="${HEX.ink}"/>`:''}<title>${esc(nameOf(c))} · ${sym(c)}</title></g>`;
+}
+function render(){
+  renders++;bb={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};
+  const L={under:[],faces:[],lines:[],hit:[],gl:[],sites:[]};
+  const hl=new Set(); let selN=null;
+  if(st.sel!==null){if(typeof st.sel==='number'){selN=st.sel;hl.add(cid('Q',[],selN));CELLS.forEach(c=>{if(c.dim===1&&c.corners.includes(selN))hl.add(c.id)})}else closure(st.sel,hl)}
+  const mk=marks(), hc=id=>mk.get(id)||(hl.has(id)?HEX.gold:null), dimo=(c,g)=>st.om.has(c.id)?g.replace(/^<(g|polygon) /,'<$1 opacity=".15" '):g;
+  const ninthOn=st.lens&&st.lens!=='r15'&&mk.get(W10.ninth)===HEX.gold, isNinth=c=>ninthOn&&c.id===W10.ninth;
+  const tied=(st.tie&&typeof st.sel==='number')?new Set(tiedPlaces(st.sel,st.tie)):null, rings=ringSites();
+  const shown=CELLS.filter(vis), segs=[], col={};
+  for(const c of shown){
+    const isNew=c.born[st.pol]===st.N&&st.N>0, tt=`<title>${esc(nameOf(c))} · ${sym(c)}</title>`;
+    if(c.dim===1){
+      const d=linePath(c), colr=lineColour(c), faint=st.view==='lattice'&&c.k==='P';
+      {const k=hc(c.id);if(k)L.under.push(`<path d="${d}" fill="none" stroke="${k}" stroke-width="7" stroke-opacity=".85" stroke-linecap="round"/>`)}
+      L.lines.push(`<path d="${d}" fill="none" stroke="${colr}" stroke-width="${isNew?2.8:c.k==='P'?1.7:1.3}"${faint?' stroke-dasharray="3 3" stroke-opacity=".45"':''}${st.view==='spiral'&&c.k==='Q'&&c.S[0]!==st.sp&&c.n>0?' stroke-opacity=".3"':''}/>`);
+      L.hit.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="8" data-id="${c.id}" style="cursor:pointer">${tt}</path>`);
+      if(c.corners.length>1&&!(st.view==='spiral'&&c.k==='P')&&!(st.view==='line'&&c.k==='P'))segs.push([c.corners[0],c.corners[c.corners.length-1]]);
+    } else if(c.dim>=2){
+      if(st.view==='line'){const at=c.born[st.pol];col[at]=(col[at]||0)+1;L.gl.push(dimo(c,glyph(c,at*LSTEP,16+11*col[at],hc(c.id),isNew,isNinth(c))));continue}
+      if(c.n===0&&c.k==='Q')continue;
+      const edge=isNinth(c)?`stroke="${HEX.ink}" stroke-width="1.2"`:'stroke="none"';
+      if(st.view==='spiral'&&c.dim===2&&c.k==='P'&&c.S[0]===st.sp&&c.n>0){
+        const p=st.sp,lg=x=>Math.log(x)/Math.log(p);let pts='';
+        for(let i=0;i<=5;i++){const q=spPoint(lg(c.n)+(lg(c.n+1)-lg(c.n))*i/5);pts+=f1(q[0])+','+f1(q[1])+' '}
+        for(let i=5*p;i>=0;i--){const q=spPoint(lg(p*c.n)+(lg(p*c.n+p)-lg(p*c.n))*i/(5*p));pts+=f1(q[0])+','+f1(q[1])+' '}
+        L.faces.push(dimo(c,`<polygon points="${pts}" fill="${hc(c.id)||colP(p)}" fill-opacity="${hc(c.id)?.7:(c.n%2?.2:.11)}" ${edge} data-id="${c.id}" style="cursor:pointer">${tt}</polygon>`));continue}
+      if(st.view==='lattice'&&c.dim===2&&c.k==='Q'){
+        const [p,q]=c.S,ps=[c.n,p*c.n,p*q*c.n,q*c.n].map(pos);
+        L.faces.push(dimo(c,`<polygon points="${ps.map(v=>f1(v[0])+','+f1(v[1])).join(' ')}" fill="${hc(c.id)||colP(p)}" fill-opacity="${hc(c.id)?.7:.13}" stroke="none" data-id="${c.id}" style="cursor:pointer">${tt}</polygon>`));continue}
+      let x=0,y=0;c.corners.forEach(n=>{const v=pos(n);x+=v[0];y+=v[1]});x/=c.corners.length;y/=c.corners.length;
+      const g=glyph(c,x,y+(c.dim-2)*7,hc(c.id),isNew,isNinth(c));
+      L.gl.push(dimo(c,st.view==='spiral'&&!(c.S.length===1&&c.S[0]===st.sp)?g.replace('<g ','<g opacity=".5" '):g));
+    }
+  }
+  const lo=st.pol==='positive'?1:0;
+  for(let n=lo;n<=st.N;n++){
+    const v=pos(n), r=st.show.labels?(st.view==='lattice'?6.4:7.6):3.2, isNew=n===st.N&&st.N>0, h=hl.has(cid('Q',[],n)); ext(v[0]-13,v[1]-13);ext(v[0]+13,v[1]+13);
+    let g=`<g data-n="${n}" style="cursor:pointer">`;
+    if(h)g+=`<circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="${r+4.5}" fill="${HEX.gold}"/>`;
+    if(st.fail&&plc(n))g+=`<circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="${r+2.6}" fill="none" stroke="${HEX.gold}" stroke-width="2.6"/>`;
+    if(rings.includes(n))g+=`<circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="${r+4.2}" fill="none" stroke="${HEX.gold}" stroke-width="3"/>`;
+    if(tied&&tied.has(n))g+=`<circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="${r+5.6}" fill="none" stroke="${HEX.ink}" stroke-width="1.1" stroke-dasharray="2.2 2"/>`;
+    if(n===0)g+=`<path d="M${f1(v[0]-9)},${f1(v[1]-8)} v8 a9,9 0 0 0 18,0 v-8" fill="#fff" stroke="${HEX.ink}" stroke-width="2"/>`;
+    else g+=`<circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="${r}" fill="#fff" stroke="${HEX.ink}" stroke-width="${isNew?2.4:isPrime(n)?1.7:1}"/>`;
+    if(st.show.labels||n===0)g+=`<text x="${f1(v[0])}" y="${f1(v[1]+(n===0?5:2.6))}" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="${st.view==='lattice'?(n<100?6.4:5):(n<100?7.4:5.9)}" font-weight="500" fill="${HEX.ink}">${n}</text>`;
+    L.sites.push(g+`<title>${n===0?'the cup, site 0':'site '+n}</title></g>`);
+  }
+  if(st.view==='line'&&Object.keys(col).length){const m=Math.max.apply(null,Object.values(col));ext(0,16+11*m+10);ext(lo*LSTEP-42,30);L.under.push(`<text x="${f1(lo*LSTEP-13)}" y="29" text-anchor="end" font-family="system-ui, sans-serif" font-size="5.6" fill="#5a6573">arrives here</text>`)}
+  svg.innerHTML=L.under.join('')+L.faces.join('')+L.lines.join('')+L.hit.join('')+L.gl.join('')+L.sites.join('');
+  svg.setAttribute('aria-label',`Drawing of the atlas: ${VIEWNAME[st.view]}, cutoff ${st.N}, ${POLNAME[st.pol]} carrier. The same facts are listed in the boxes beside and below it.`);
+  if(bb.x0>bb.x1)bb={x0:0,y0:-40,x1:200,y1:60};
+  if(wantFit||!vb){const pad=26;vb=[bb.x0-pad,bb.y0-pad-(st.view==='line'?10:0),bb.x1-bb.x0+2*pad,bb.y1-bb.y0+2*pad+10];wantFit=false}
+  svg.setAttribute('viewBox',vb.map(f1).join(' '));
+  $('cross').textContent=(st.view==='line'?'arches crossing: ':'drawn straight edges crossing: ')+crossings(segs)+'  ·  no crossing is a site';
+  panels();
+  clearTimeout(hashTimer);hashTimer=setTimeout(syncHash,250);
+}
+function crossings(segs){ // apparent crossings of the drawn arches or straight edges
+  let x=0;
+  if(st.view==='line'){const a=segs;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if((p[0]<q[0]&&q[0]<p[1]&&p[1]<q[1])||(q[0]<p[0]&&p[0]<q[1]&&q[1]<p[1]))x++}}
+  else{const P=segs.map(s=>[pos(s[0]),pos(s[1]),s]),o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const A=P[i],B=P[j];if(A[2][0]===B[2][0]||A[2][0]===B[2][1]||A[2][1]===B[2][0]||A[2][1]===B[2][1])continue;
+      if(o(A[0],A[1],B[0])*o(A[0],A[1],B[1])<0&&o(B[0],B[1],A[0])*o(B[0],B[1],A[1])<0)x++}}
+  return x}
+function chip(id){const c=BY[id];if(c)return `<button class="chip" data-go="${id}" title="${esc(nameOf(c))}">${c.dim===0?c.n:sym(c,true)}</button>`;
+  const m=/^([QP])\{([\d,]*)\}\((\d+)\)$/.exec(id); // a cell beyond 150: name it, but there is nothing to select
+  return `<span class="chip" title="beyond 150">${m?sym({k:m[1],S:m[2]?m[2].split(',').map(Number):[],n:+m[3]},true):esc(id)}</span>`}
+const nchip = n => `<button class="chip" data-gon="${n}" title="site ${n}">${n}</button>`;
+const chips = ids => ids.map(chip).join(' ');
+function unfilled(){ // loops, surfaces and 3-spaces left unfilled: each Q cell completes one, each P cell ties one to an earlier one (Paper I, Lemma 9.1)
+  const r=PR.filter(p=>p<=st.N).length;
+  if(st.pol==='counted')return [1,r,r*(r-1)/2,r*(r-1)*(r-2)/6];
+  const b=[0,0,0,0,0];
+  for(const c of CELLS){if(!inCarrier(c))continue;if(c.k==='Q')b[c.dim]++;else b[c.dim-1]--}
+  return b.slice(0,4);
+}
+const WHAT=['a new part','a loop','a closed surface','a closed 3-space','a closed 4-space'];
+function whatItIs(c){
+  if(c.k==='P'&&c.S.length===1){const p=c.S[0],n=c.n;return `One agreement between counting and ×${p}. Count one step, then multiply: ${chip(cid('P',[],n))} then ${chip(cid('Q',[p],n+1))}. Or multiply, then count ${p} steps: ${chip(cid('Q',[p],n))} then ${chip(cid('P',[],p*n))} to ${chip(cid('P',[],p*n+p-1))}. Both end at ${p*(n+1)}.`}
+  if(c.k==='Q'&&c.S.length===2&&c.n>0){const p=c.S[0],q=c.S[1];return `One agreement between ×${p} and ×${q}. From ${c.n}, ×${p} then ×${q}, and ×${q} then ×${p}, both end at ${p*q*c.n}.`}
+  if(c.k==='Q'&&c.S.length===3&&c.n>0)return `From ${c.n}, the three multiplications ×${c.S.join(', ×')} in any order end at ${prod(c.S)*c.n}. Its six sides are squares.`;
+  if(c.k==='P'&&c.S.length)return `The count step ${c.n} → ${c.n+1}, carried along ${chip(cid('Q',c.S,c.n))} to ${chip(cid('Q',c.S,c.n+1))}.`;
+  if(c.k==='Q'&&c.n===0&&c.S.length===1)return `Multiplying 0 by ${c.S[0]} gives 0: an edge from the cup back to the cup.`;
+  if(c.k==='Q'&&c.n===0&&c.S.length>1)return `The cup's own record that ${c.S.map(p=>'×'+p).join(', ')} agree in any order at 0. All its corners are the one site 0.`;
+  return ''}
+function arrivalRole(c){
+  if(c.born[st.pol]===null)return '';
+  const first=st.pol==='positive'?c.n===1:c.n===0, k=c.dim;
+  if(c.k==='Q'){
+    if(k===0)return first?'The first site of this carrier.':`A new site. The count step ${chip(cid('P',[],c.n-1))}, arriving with it, joins it to the rest.`;
+    if(first)return `It completes ${WHAT[k]} that nothing fills. That one stays open at every later cutoff.`;
+    const fill=cid('P',c.S,c.n-1);
+    return BY[fill]?`It completes ${WHAT[k]}. ${chip(fill)}, arriving at the same cutoff, ties it to the one completed by ${chip(cid('Q',c.S,c.n-1))}. Nothing new stays open.`:`It completes ${WHAT[k]} that nothing fills.`}
+  if(k===1)return `It joins the new site ${nchip(c.n+1)} to the rest.`;
+  return `It ties ${WHAT[k-1].replace(/^a /,'the ')} completed by ${chip(cid('Q',c.S,c.n+1))} to the one completed by ${chip(cid('Q',c.S,c.n))}. Nothing new stays open.`}
+function sname(id){const c=BY[id];return c?sym(c,true):esc(id)}
+const WITNESS={'three against three':'three edge ends against three (K<sub>3,3</sub>)','five ends all joined':'five edge ends, all joined (K<sub>5</sub>)','five ends all joined (one join made through a sixth end)':'five edge ends, all joined, one join made through a sixth end (K<sub>5</sub>)'};
+function placePanel(){
+  const posC=st.pol==='positive', names={a2:'annulus of 2',a3:'annulus of 3',a5:'annulus of 5',seams:'the two seams',ninth:'the ninth face',all:'all together'};
+  let h='<p class="pl"><b>Cutoff 10: three annuli and a ninth face.</b> <span class="tag">Paper I §11.1</span> An annulus is a ring-shaped strip. Each of these three is made of atlas faces, and all three end on the same two closed curves, the seams. They are not the permutation sheets of §4.</p><div>';
+  for(const k of ['a2','a3','a5','seams','ninth','all'])h+=`<button class="sm${st.lens===k?' on':''}" data-lens="${k}" aria-pressed="${st.lens===k}">${k in ANC?`<i class="sw" style="background:${ANC[k]}"></i> `:''}${names[k]}</button> `;
+  h+=`<button class="sm" data-lens="">clear</button></div><div style="margin-top:5px"><span class="mut">go to cutoff</span> <button class="sm" data-jump="9">9</button> <button class="sm" data-jump="10">10</button></div>`;
+  if(st.lens&&st.lens!=='r15'){const k=st.lens;let d='';
+    if(k==='a2')d=`𝒜<sub>2</sub> = B<sub>2</sub>(1) + B<sub>2</sub>(2). Faces: ${chips(W10.a2)}<br>It ends on both seams.`;
+    else if(k==='a3')d=`𝒜<sub>3</sub> = B<sub>3</sub>(1) − Q<sub>23</sub>(1). Faces: ${chips(W10.a3)}<br>It ends on both seams.`;
+    else if(k==='a5')d=`𝒜<sub>5</sub> = B<sub>5</sub>(1) − Q<sub>25</sub>(1) − B<sub>2</sub>(3) − B<sub>2</sub>(4). Faces: ${chips(W10.a5)}<br>It ends on both seams.${st.N<10?' At this cutoff it is not yet closed: three of its four faces arrive at 10.':''}`;
+    else if(k==='seams')d=`λ<sub>−</sub> = C(1) − E<sub>2</sub>(1): ${chips(W10.seamA)}<br>λ<sub>+</sub> = C[3,6] − E<sub>2</sub>(3): ${chips(W10.seamB)}<br>Every annulus has exactly these two closed curves as its rim.`;
+    else if(k==='ninth')d=`F<sub>*</sub> = ${chip(W10.ninth)} is a disk, present from cutoff 9. Its rim has an edge inside each annulus: ${chips(W10.rim.a2)} in the annulus of 2, ${chips(W10.rim.a3)} in the annulus of 3, ${chips(W10.rim.a5)} in the annulus of 5.`;
+    else if(k==='p7')d=`<b>Seven faces: a passage through the torus of 2 and 3.</b> <span class="tag">Paper I Figure 7</span> The annuli of 2 and of 3 together are the torus T(1): ${chips(PASS.p7.surf)}. At site 2 the piece ${chips(PASS.p7.other)} leaves it along ${chips(PASS.p7.leaveOther)}. The disk ${chip(W10.ninth)} leaves it along ${chips(PASS.p7.leaveNinth)}. Around site 2 these alternate, so the two pieces leave on opposite sides of the torus. Yet they share the count steps ${chips(PASS.p7.shared)}, which are off the torus, so they are on the same side. In three-dimensional space both cannot hold.${st.N<10?' At this cutoff the piece of 5 has not arrived: there is no passage yet.':''}`;
+    else if(k==='p8')d=`<b>Eight faces: a passage through the torus of 3 and 5.</b> <span class="tag">Paper I §11.1</span> The annuli of 3 and of 5 together are a torus: ${chips(PASS.p8.surf)}. At site 6 the brick ${chips(PASS.p8.other)} leaves it along ${chips(PASS.p8.leaveOther)}, and the disk ${chip(W10.ninth)} along ${chips(PASS.p8.leaveNinth)}. Around site 6 these four alternate, so the two leave on opposite sides. Yet they share the count step ${chips(PASS.p8.shared)}, which is off the torus, so they are on the same side. In three-dimensional space both cannot hold.${st.N<10?' At this cutoff the annulus of 5 is not closed: there is no passage yet.':''}`;
+    else d='The annuli in their prime colours, the seams dark, the ninth face gold with a dark ring.';
+    h+=`<p class="pl">${d}</p>`}
+  const present=W10.nine.filter(f=>BY[f].born.positive<=st.N), kept=present.filter(f=>!st.om.has(f)), core=W10.core.every(f=>kept.includes(f)), bad=core&&(kept.includes(W10.b21)||(kept.includes(W10.b23)&&kept.includes(W10.b24)));
+  h+='<p class="pl" style="margin-top:12px"><b>Leave faces out.</b> These are the nine faces of cutoff 10. All its twenty edges stay. Untick a face to leave it out.</p><div class="oml">'+W10.nine.map(f=>{const here=present.includes(f);return `<label class="ck"${here?'':` style="opacity:.5" title="arrives at cutoff ${BY[f].born.positive}"`}><input type="checkbox" data-om="${f}"${here&&!st.om.has(f)?' checked':''}${here?'':' disabled'}> <span>${sname(f)}</span></label>`}).join('')+'</div>';
+  h+=`<div style="margin-top:5px"><span class="mut">keep</span> <button class="sm" data-pre="nine">all nine</button> <button class="sm" data-pre="seven">the seven</button> <button class="sm" data-pre="eight">the eight</button></div>`;
+  const r7=PASS.p7.faces.every(f=>kept.includes(f)), r8=PASS.p8.faces.every(f=>kept.includes(f));
+  const tally=present.length<9?(present.length?`At cutoff ${st.N} only ${present.length} of the nine have arrived${kept.length<present.length?', and '+kept.length+' of those are kept':''}.`:`At cutoff ${st.N} none of the nine has arrived.`):(kept.length===9?'All nine are kept.':kept.length+' of nine are kept.');
+  h+=`<p class="verdict${bad?' bad':''}" id="verdict" data-bad="${bad?1:0}" data-kept="${kept.length}">${bad?'✗ These faces cannot be placed in three-dimensional space.':'✓ These faces can be placed in three-dimensional space.'}</p><p class="pl">${tally} <span class="mut">Exactly 5 of the 511 selections fail. <span class="tag">Paper I §11.1</span> The ticks change this verdict and dim the faces in the drawing. They change nothing else.</span></p>`;
+  if(bad!==(r7||r8))h+='<p class="pl"><b>Internal check failed: the two forms of the rule disagree.</b></p>';
+  if(bad)h+=`<p class="pl">Why: the kept faces contain a torus with a passage through it. ${r7?`<button class="sm${st.lens==='p7'?' on':''}" data-lens="p7">torus of 2 and 3, at site 2</button> `:''}${r8?`<button class="sm${st.lens==='p8'?' on':''}" data-lens="p8">torus of 3 and 5, at site 6</button>`:''}</p>`;
+  else h+='<p class="pl mut">No torus among the kept faces has a passage through it, and the paper certifies a placement.</p>';
+  h+=`<p class="pl" style="margin-top:12px"><b>Cutoff 15: the order of faces around one edge.</b> <span class="tag">Paper I §11.2</span></p><div><button class="sm${st.lens==='r15'?' on':''}" data-lens="r15" aria-pressed="${st.lens==='r15'}">the four bricks on C(1)</button> <span class="mut">go to cutoff</span> <button class="sm" data-jump="14">14</button> <button class="sm" data-jump="15">15</button></div>`;
+  if(st.lens==='r15'){const late=R15.lanes.concat(R15.chords).filter(i=>BY[i].born.positive>st.N);
+    h+=`<p class="pl">Four bricks meet along the count step ${chip(R15.edge)}: ${chips(R15.lanes)}, one for each of 2, 3, 5 and 7. At site 1 the square ${chip(R15.chords[0])} joins the bricks of 3 and 5, so the bricks of 2 and 7 must be neighbours around the edge. At site 2 the bricks ${chip(R15.chords[1])} and ${chip(R15.chords[2])} join C(2) to the bricks of 3 and 5, so the brick of 7 must lie opposite the brick of 2. One edge cannot have both orders.${late.length?` At this cutoff ${chips(late)} ${late.length===1?'has':'have'} not arrived, and an order that suits every site still exists.`:''}</p>`;
+    if(st.stop===null||!STOPS[st.stop].fig)h+=lanesFigure()+`<p class="pl mut">${LANESNOTE}</p>`}
+  h+=`<p class="pl" style="margin-top:12px"><b>Single sites, from cutoff 21.</b> <span class="tag">Paper I §11.2 · Figure 8</span> A site fails on its own when the pattern of edge ends and face corners around it cannot be drawn on a sphere.</p><label class="ck"><input type="checkbox" data-fail="1"${st.fail?' checked':''}> ring the sites that fail on their own at this cutoff</label>`;
+  if(!posC)h+='<p class="pl mut">Paper I states this for the positive-only carrier. Choose that carrier above.</p>';
+  else{const n=typeof st.sel==='number'?st.sel:null, p=n!==null?plc(n):null, ps=pairStats();
+    h+=`<p class="pl" id="failcount" data-count="${ps.sites}">${ps.sites} site${ps.sites===1?' fails':'s fail'} on ${ps.sites===1?'its':'their'} own at cutoff ${st.N}.</p>`;
+    if(ps.sites>1)h+=`<p class="pl" id="pairs" data-resp="${ps.resp}" data-crit="${ps.crit}" data-families="${ps.families}">Pairs that share a face in the failing part of both: <b>${ps.resp.toLocaleString('en-US')}</b>, in ${ps.families===1?'one connected family':ps.families+' separate families'}. Pairs that the same single omission would clear: <b>${ps.crit}</b>. ${st.N===150?'<span class="tag">Paper I §11.2</span>':'<span class="tag x">counted here</span>'}</p>`;
+    if(p){h+=`<p class="pl">Site <b>${n}</b> fails on its own from cutoff ${p.b}. Three kinds of face, kept apart:</p>`;
+      const kinds=[['resp','in the failing part now','it supplies a corner in a part of the pattern that cannot be drawn (first test of §11.2)'],['crit','indispensable now','leaving out that one face would clear the site (second test of §11.2)'],['birth','first witness','the pattern found when the site first failed: '+(WITNESS[p.k]||esc(p.k))+'. One witness; others may exist. Counted here']];
+      for(const [k,t,ex] of kinds){const fs=tieSet(n,k), tp=tiedPlaces(n,k).sort((a,b)=>a-b);
+        h+=`<div class="tk"><label class="ck"><input type="radio" name="tie" data-tie="${k}"${st.tie===k?' checked':''}> <span><b>${t}</b>: ${fs.length} face${fs.length===1?'':'s'}</span></label><div class="tx">${ex}. Shared with ${tp.length} other failing site${tp.length===1?'':'s'}${st.tie===k&&tp.length?': '+tp.map(nchip).join(' '):''}.</div>${st.tie===k&&fs.length?`<div class="tx">${chips(fs.slice(0,48))}${fs.length>48?' and '+(fs.length-48)+' more':''}</div>`:''}</div>`}
+      h+=`<label class="ck"><input type="radio" name="tie" data-tie=""${st.tie?'':' checked'}> mark none</label>`}
+    else if(n!==null&&OBS.places[n])h+=`<p class="pl mut">Site ${n} first fails on its own at cutoff ${OBS.places[n].b}.</p>`;
+    else if(ps.sites)h+='<p class="pl mut">Click a ringed site to see its three kinds of face.</p>'}
+  $('plc').innerHTML=h}
+const STOPS=[
+ {t:'The first square',loc:'§2, Definition 2.1 · Figure 2 · §3',set:{N:6,pol:'positive',sel:cid('Q',[2,3],1)},
+  q:'When must two different routes agree?',
+  a:'At cutoff 6. Doubling then tripling, and tripling then doubling, both end at 6. The square Q({2,3},1) is the face that records this agreement. It is marked in gold with its four edges and four corners.'},
+ {t:'What stays open',loc:'Theorem 6.1 · Theorem 9.2',set:{N:30,pol:'listed',sel:cid('Q',[2,3,5],1)},
+  q:'As numbers are admitted, which closed shapes are never filled?',
+  a:'One loop for each admitted prime. One closed surface for each pair of primes whose product is within the cutoff, and likewise for triples. At 30 = 2 × 3 × 5 the first cube arrives, and with it the first closed 3-space. The counts are in the box "At this cutoff".'},
+ {t:'Cutoff 9: it still fits',loc:'Theorem 11.1',set:{N:9,pol:'positive',lens:'ninth'},
+  q:'Can all the edges and faces be placed in three-dimensional space, touching only where the atlas joins them?',
+  a:'Through cutoff 9, yes. The disk F* = B₃(2), in gold with a dark ring, has just arrived, and everything still fits.'},
+ {t:'Cutoff 10: three annuli',loc:'Theorem 11.1 · Lemma 11.2 · Figure 6',set:{N:10,pol:'positive',lens:'all'},
+  q:'What changes at 10?',
+  a:'Three faces arrive: B₂(4), B₅(1) and Q({2,5},1). They complete a third annulus on the same two seams as the annuli of 2 and of 3. The rim of the disk F* has an edge inside each of the three annuli. From 10 on, no placement in three-dimensional space exists. At 10 itself, four dimensions are enough.'},
+ {t:'Seven faces are enough',loc:'§11.1 · Figure 7',set:{N:10,pol:'positive',pre:'seven',lens:'p7'},
+  q:'How few of the nine faces already fail?',
+  a:'Seven. The annuli of 2 and of 3 form the torus T(1). At site 2 the piece of 5 and the disk F* leave the torus on opposite sides. Yet they share the count steps C(6), C(7), C(8), which are off the torus. Both cannot hold. The two faces left out are dimmed.'},
+ {t:'A second witness: eight faces',loc:'§11.1',set:{N:10,pol:'positive',pre:'eight',lens:'p8'},
+  q:'Is there another way to fail?',
+  a:'Yes, without B₂(1). The annuli of 3 and of 5 form a torus. At site 6 the brick B₂(2) and the disk F* leave it on opposite sides, yet they share the count step C(2) off the torus. Exactly 5 of the 511 selections of faces fail: those that contain one of these two witnesses.'},
+ {t:'Cutoff 15: no order suits every site',loc:'§11.2',set:{N:15,pol:'positive',lens:'r15',sel:cid('P',[],1)},fig:true,
+  q:'Could each site be arranged on its own, with the arrangements agreeing along every edge?',
+  a:'Through 14, yes. From 15, no. Four bricks meet along the count step C(1), one for each of 2, 3, 5 and 7. Seen from site 1, the bricks of 2 and 7 must be neighbours. Seen from site 2, they must be opposite. One edge cannot have both orders.'},
+ {t:'Cutoff 21: one site fails alone',loc:'§11.2 · Figure 8',set:{N:21,pol:'positive',sel:2,tie:'birth',fail:true},
+  q:'When does a single site fail by itself?',
+  a:'At 21, at site 2. Take six of the edge ends there: those of C(1), E₂(1) and C(2), and those of E₃(2), E₅(2) and E₇(2). Nine faces join each of the first three to each of the last three. That pattern cannot be drawn on a sphere around the site. The nine faces are marked in gold.'},
+ {t:'Cutoff 150: sixty sites',loc:'§11.2 · Figure 8',set:{N:150,pol:'positive',view:'spiral',fail:true,hide:['faces','solids','four']},
+  q:'Are the failing sites separate, or one family?',
+  a:'By 150, sixty sites fail on their own. They are ringed in gold, here on the spiral, where one turn is one doubling. The markers of faces and solids are hidden so that the rings can be seen. 1,280 pairs of the sixty share a face in the failing part of both: one connected family. Only 29 pairs would both be cleared by leaving out the same single face.'}];
+function lanesFigure(){ // schematic for Paper I §11.2: the order of the four bricks around the count step C(1), seen from each of its ends
+  const ring=(cx,order,joins,mark,title,cap1,cap2)=>{const R=30, cy=70, pt=i=>[cx+R*Math.sin(i*Math.PI/2),cy-R*Math.cos(i*Math.PI/2)], T=(x,y,t,a)=>`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#1c2430"${a||''}>${t}</text>`;
+    let s=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#d3d8df" stroke-width="1.4"/>`;
+    const A=pt(order.indexOf(2)), B=pt(order.indexOf(7));
+    s+=mark==='next'?`<path d="M${f1(A[0])},${f1(A[1])} A${R},${R} 0 0 0 ${f1(B[0])},${f1(B[1])}" fill="none" stroke="${HEX.gold}" stroke-width="6" stroke-linecap="round"/>`:`<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${HEX.gold}" stroke-width="4" stroke-dasharray="5 4"/>`;
+    for(const j of joins){const P=pt(order.indexOf(j[0])),Q=pt(order.indexOf(j[1]));s+=`<line x1="${f1(P[0])}" y1="${f1(P[1])}" x2="${f1(Q[0])}" y2="${f1(Q[1])}" stroke="#1c2430" stroke-width="1.8"/>`}
+    order.forEach((p,i)=>{const P=pt(i), o=[[0,-13],[15,4],[0,21],[-15,4]][i];s+=`<circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="6.5" fill="${colP(p)}" stroke="#fff" stroke-width="1.2"/>`+T(P[0]+o[0],P[1]+o[1],p,' font-weight="600"')});
+    return s+T(cx,12,title,' font-weight="600"')+T(cx,140,cap1)+T(cx,154,cap2)};
+  return `<svg viewBox="0 0 340 160" width="340" role="img" aria-label="Two rings. Seen from site 1 the bricks of 3 and 5 are joined, so the bricks of 2 and 7 are neighbours. Seen from site 2 the brick of 2 is joined to those of 3 and 5, so the brick of 7 is opposite the brick of 2." style="max-width:100%;height:auto;display:block">`
+    +ring(88,[3,5,7,2],[[3,5]],'next','seen from site 1','3 is joined to 5,','so 2 and 7 are neighbours')+ring(252,[3,2,5,7],[[2,3],[2,5]],'opp','seen from site 2','2 is joined to 3 and to 5,','so 7 is opposite 2')+'</svg>'}
+const LANESNOTE='Each ring is the order of the four bricks around C(1), seen from one of its ends. A dark line is a face that joins two of them. Schematic. Looking from the other end reverses the order. That changes neither who is next to whom nor who is opposite.';
+function applyStop(i){if(STOPS[i]){stopState(i);render()}}
+function stopState(i){const s=STOPS[i];
+  Object.assign(st,DEF,{sel:null,lens:null,fail:false,tie:null});st.om=new Set();
+  for(const k in st.show)st.show[k]=true;for(const k in st.pr)st.pr[k]=true;
+  for(const k in s.set){if(k==='pre'){const keep=W10.pass[s.set.pre].faces;st.om=new Set(W10.nine.filter(f=>!keep.includes(f)))}else if(k==='hide')s.set.hide.forEach(x=>st.show[x]=false);else st[k]=s.set[k]}
+  st.stop=i;wantFit=true}
+function panels(){
+  const inC=CELLS.filter(inCarrier), cnt={}, N=st.N, pol=st.pol, posC=pol==='positive';
+  inC.forEach(c=>{const k=c.dim===0?'sites':c.dim===1?(c.k==='P'?'count steps':c.n===0?'cup loops':'multiplication edges'):c.dim===2?(c.k==='P'?'bricks':c.n===0?'cup squares':'squares'):c.dim===3?(c.k==='P'?'rooms':c.n===0?'cup cubes':'cubes'):'four-cells';cnt[k]=(cnt[k]||0)+1});
+  const r=PR.filter(p=>p<=N).length;
+  if(pol==='counted'){cnt['cup cubes']=r*(r-1)*(r-2)/6;cnt['cup 4-cubes']=r*(r-1)*(r-2)*(r-3)/24}
+  const u=unfilled(), order=['sites','count steps','multiplication edges','cup loops','bricks','squares','cup squares','rooms','cubes','cup cubes','four-cells','cup 4-cubes'];
+  $('stt').textContent='At cutoff '+N+', '+POLNAME[pol]+' carrier';
+  let h='<table class="st">'+order.filter(k=>cnt[k]).map(k=>`<tr><td>${k}</td><td>${cnt[k].toLocaleString('en-US')}</td></tr>`).join('');
+  h+=`<tr><td><b>loops left unfilled</b> <span class="sy">rank H₁</span></td><td id="b1">${u[1]}</td></tr><tr><td><b>closed surfaces left unfilled</b> <span class="sy">rank H₂</span></td><td id="b2">${u[2].toLocaleString('en-US')}</td></tr><tr><td><b>closed 3-spaces left unfilled</b> <span class="sy">rank H₃</span></td><td id="b3">${u[3].toLocaleString('en-US')}</td></tr></table>`;
+  h+=posC?'<p class="pl"><span class="tag">Paper I</span> Loops: Theorem 6.1. <span class="tag x">counted here</span> Surfaces and 3-spaces of the positive-only carrier.</p>':'<p class="pl"><span class="tag">Paper I</span> Theorems 6.1 and 9.2, with cells up to dimension 4.</p>';
+  if(pol==='counted')h+='<p class="pl mut">Cup squares are drawn. Cup cubes and cup 4-cubes of the counted cup are counted in the table only.</p>';
+  if(posC){const nf=Object.keys(OBS.places).filter(v=>plc(+v)).length;
+    h+=`<p class="pl" style="margin-top:8px"><span class="tag">Paper I §11</span> In three-dimensional space the edges and faces together <b>${N<TH.space3?'can be placed':'cannot be placed'}</b> (${N<TH.space3?'through '+(TH.space3-1):'from '+TH.space3+' on'}). An order of the faces around every edge that suits every site <b>${N<TH.rotations?'exists':'does not exist'}</b> (${N<TH.rotations?'through '+(TH.rotations-1):'from '+TH.rotations+' on'}). Sites that fail on their own: <b>${nf}</b>${N<TH.link?' (none before '+TH.link+')':''}.</p>`;
+    h+=`<p class="pl"><span class="tag x">counted here</span> On a flat sheet the edges alone <b>${N<TH.flatEdges?'can':'cannot'}</b> be drawn without crossing${N<TH.flatEdges?'':' (from '+TH.flatEdges+' on)'}. Edges and faces together <b>${N<TH.flatFaces?'can':'cannot'}</b> lie flat${N<TH.flatFaces?'':' (from '+TH.flatFaces+' on)'}.</p>`}
+  else h+='<p class="pl mut" style="margin-top:8px">Paper I states its placement results (§11) for the positive-only carrier. Choose that carrier to see them.</p>';
+  $('stats').innerHTML=h;
+  // the box "Selected"
+  let s='';
+  if(st.sel===null)s='<p class="mut" style="font-size:13.5px">Click a number, an edge or a marker in the drawing, or use Find. Its relationships are listed here, and every item in the list can be clicked in turn.</p>';
+  else if(typeof st.sel==='number'){const n=st.sel, fz=factor(n), has=inC.filter(c=>c.dim>0&&c.corners.includes(n));
+    s=`<p class="big">${n===0?'the cup, 0':n}</p><p class="id">site ${n} · ${n===0?'the ground of the count':n===1?'the unit':isPrime(n)?'prime: a new multiplication begins here':'= '+fz.map(e=>e[0]+(e[1]>1?'<sup>'+e[1]+'</sup>':'')).join(' × ')} · admitted at cutoff ${n}${posC&&n===0?' · not part of the positive-only carrier':''}</p><dl>`;
+    const arr=has.filter(c=>c.dim===1&&c.corners[c.corners.length-1]===n&&!(c.n===0&&c.k==='Q')), lea=has.filter(c=>c.dim===1&&c.corners[0]===n&&!(c.n===0&&c.k==='Q'));
+    s+=`<dt>Edges arriving (${arr.length} typed route${arr.length===1?'':'s'} meet here)</dt><dd>${chips(arr.map(c=>c.id))||'none'}</dd><dt>Edges leaving, inside this cutoff</dt><dd>${chips(lea.map(c=>c.id))||'none'}</dd>`;
+    if(n===0)s+=`<dt>Cup loops (p × 0 = 0)</dt><dd>${chips(inC.filter(c=>c.dim===1&&c.k==='Q'&&c.n===0).map(c=>c.id))||'none'}</dd>`;
+    if(n>0)s+=`<dt>Edges leaving that the cutoff still cuts</dt><dd>${PR.filter(p=>p<=N&&p*n>N).length} of the ${r} admitted primes</dd>`;
+    for(const [d,lab] of [[2,'Faces'],[3,'Solids'],[4,'Four-cells']]){const g=has.filter(c=>c.dim===d);if(g.length)s+=`<dt>${lab} with ${n} as a corner (${g.length})</dt><dd>${chips(g.slice(0,48).map(c=>c.id))}${g.length>48?' …':''}</dd>`}
+    if(posC&&OBS.places[n])s+=`<dt>Placement</dt><dd>${plc(n)?`It fails on its own from cutoff ${OBS.places[n].b}. See the box below.`:`It first fails on its own at cutoff ${OBS.places[n].b}.`}</dd>`;
+    s+='</dl>';
+  } else {const c=BY[st.sel], b=c.born[pol], cf=(COF[c.id]||[]).filter(id=>inCarrier(BY[id])), role=arrivalRole(c), what=whatItIs(c);
+    s=`<p class="big">${esc(nameOf(c))}</p><p class="id">${sym(c,true)} in Paper I · dimension ${c.dim} · ${b===null?'not part of this carrier':'admitted at cutoff '+b+(b>N?' (beyond the current cutoff)':'')}</p><p class="id">${c.born.listed!==null?`companion ids: ${compId(c)} in atlas.json · ${esc(c.id)} in fable_cells.json`:`companion id: ${esc(c.id)} in fable_cells.json · a cell of the counted cup only, which atlas.json gives by rule`}</p><dl>`;
+    s+=`<dt>Corners</dt><dd>${c.corners.map(nchip).join(' ')}</dd>`;
+    if(what)s+=`<dt>What it is</dt><dd>${what}</dd>`;
+    if(c.sides.length)s+=`<dt>Sides, in order, with signs (its signed boundary)</dt><dd>${c.sides.map(e=>(e[1]>0?'+':'−')+chip(e[0])).join(' ')}</dd>`;
+    if(c.rim)s+=`<dt>Rim, walked in order (<sup>−1</sup> means walked backwards)</dt><dd>${c.rim.map(e=>chip(e[0])+(e[1]<0?'<sup>−1</sup>':'')).join(' ')}</dd>`;
+    if(c.dim<4)s+=`<dt>${c.dim===0?'Edges':c.dim===1?'Faces':c.dim===2?'Solids':'Four-cells'} on it at this cutoff (${cf.length})</dt><dd>${chips(cf.slice(0,60))||'none'}${cf.length>60?' …':''}</dd>`;
+    if(role)s+=`<dt>What its arrival does</dt><dd>${role} <span class="mut">${posC?'The pairing of Lemma 9.1, counted here for the positive-only carrier.':'Paper I, Lemma 9.1.'}</span></dd>`;
+    const par=[], kid=[];
+    for(const p of [2,3,5,7]){if(c.k==='Q'&&c.n&&c.n%p===0)par.push('×'+p+' of '+chip(cid('Q',c.S,c.n/p)));if(c.k==='P'&&c.n>=p)par.push('part of ×'+p+' of '+chip(cid('P',c.S,Math.floor(c.n/p))));
+      if(c.n>0){const k1=cid(c.k,c.S,p*c.n);if(BY[k1]){let j=c.k==='P'?p-1:0;while(j>0&&!BY[cid('P',c.S,p*c.n+j)])j--;
+        kid.push('×'+p+': '+chip(k1)+(j>0?' to '+chip(cid('P',c.S,p*c.n+j)):'')+(c.k==='P'&&j<p-1?' (the rest lie beyond 150)':''))}}}
+    if(par.length)s+=`<dt>It is the image of</dt><dd>${par.join('<br>')}</dd>`;
+    if(kid.length)s+=`<dt>Its images inside 150</dt><dd>${kid.join('<br>')}</dd>`;
+    s+='</dl>';}
+  $('insp').innerHTML=s;
+  // what arrives at this cutoff, and what Paper I says about it
+  const arr=CELLS.filter(c=>c.born[pol]===N), nP=[], nH=[], fz=factor(N), sqf=N>1&&fz.every(e=>e[1]===1), L=t=>` <span class="loc">${t}</span>`;
+  if(N===0)nP.push((posC?'The positive-only carrier is empty at 0.':'Only the cup, site 0, is present.')+L('§6'));
+  if(isPrime(N))nP.push(`${N} is prime. The edge ${chip(cid('Q',[N],1))} arrives, and one more loop stays open: one for each admitted prime.`+(pol==='counted'?` At the cup, ×${N} agrees in either order with every earlier prime at once.`:'')+L('Theorem 6.1'));
+  if(sqf&&fz.length===2&&pol!=='counted'){const p=fz[0][0],q=fz[1][0];
+    nP.push(`×${p} and ×${q} now agree in either order: the square ${chip(cid('Q',[p,q],1))} arrives.`+(posC?'':' One more closed surface stays open.')+L(posC?'Theorem 6.1':'Theorems 6.1 and 9.2'));
+    if(posC)nH.push('One more closed surface stays open in the positive-only carrier.')}
+  if(sqf&&fz.length===3&&pol!=='counted'){const id=cid('Q',fz.map(e=>e[0]),1);
+    if(posC)nH.push(`The cube ${chip(id)} arrives and one more closed 3-space stays open.`);else nP.push(`The cube ${chip(id)} arrives and one more closed 3-space stays open.`+L('Theorem 9.2'))}
+  if(posC){
+    if(N===9)nP.push(`The disk F<sub>*</sub> = ${chip(W10.ninth)} arrives. A placement in three-dimensional space still exists. At 10 three more faces arrive, and then it can no longer be placed together with the others.`+L('Theorem 11.1'));
+    if(N===10){nP.push(`From 10 on, the edges and faces cannot all be placed in three-dimensional space. ${chips([W10.b24,cid('P',[5],1),cid('Q',[2,5],1)])} arrive and complete a third annulus on the same two seams. The rim of the disk F<sub>*</sub> has an edge inside each of the three annuli. Four dimensions are enough at this cutoff.`+L('Theorem 11.1 · Lemma 11.2 · Figure 6'));
+      nP.push('Seven of the nine faces already fail, and so do a different eight. Exactly 5 of the 511 selections of faces fail.'+L('§11.1 · Figure 7'))}
+    if(N===14)nP.push('An order of the faces around every edge that suits every site still exists at 14.'+L('§11.2'));
+    if(N===15)nP.push(`From 15 on, no order of the faces around every edge suits every site. The conflict is on the count step ${chip(R15.edge)}.`+L('§11.2'));
+    if(N===20)nP.push('Every site still passes on its own: the pattern around each of the twenty sites can be drawn on a sphere.'+L('§11.2'));
+    if(N===TH.link)nP.push(`For the first time a site fails on its own: site ${nchip(2)}. Nine faces join each of three edge ends there to each of three others.`+L('§11.2 · Figure 8'));
+    const born=Object.keys(OBS.places).map(Number).filter(v=>OBS.places[v].b===N).sort((a,b)=>a-b);
+    if(born.length&&N>TH.link)nP.push(`${born.length===1?'Site':'Sites'} ${born.map(nchip).join(' ')} ${born.length===1?'fails':'fail'} on ${born.length===1?'its':'their'} own from this cutoff.`+L('§11.2 · Figure 8 · companion census'));
+    if(N===150)nP.push('Sixty sites fail on their own. 1,280 pairs of them share a face in the failing part of both, in one connected family. 29 pairs would both be cleared by the same single omission.'+L('§11.2 · Figure 8'));
+    if(N===TH.flatFaces)nH.push(`From 4 on, edges and faces cannot lie together on a flat sheet: the first brick ${chip(cid('P',[2],1))} with the edge ${chip(cid('Q',[3],1))}.`);
+    if(N===TH.flatEdges)nH.push('From 6 on, the edges alone cannot be drawn on a flat sheet without crossing: the sites 2, 3 and 5 are each joined to each of 1, 4 and 6.')}
+  const grp=d=>arr.filter(c=>c.dim===d), lab=['Site','Edges','Faces','Solids','Four-cells'];
+  let a=`<h3>What arrives at ${N}</h3><p style="font-size:13.5px">${arr.length} cell${arr.length===1?'':'s'} in the ${POLNAME[pol]} carrier.</p>`;
+  for(let d=0;d<5;d++){const g=grp(d);if(g.length)a+=`<div style="font-size:13px;margin:3px 0"><b>${lab[d]}:</b> ${g.slice(0,80).map(c=>d===0?nchip(c.n):chip(c.id)).join(' ')}${g.length>80?' … and '+(g.length-80)+' more':''}</div>`}
+  const sec=(t,X)=>X.length?`<div style="font-size:13px;margin-top:8px">${t}<ul>`+X.map(n=>'<li>'+n+'</li>').join('')+'</ul></div>':'';
+  a+=sec('<span class="tag">Paper I</span>',nP)+sec('<span class="tag x">counted here</span>',nH);
+  $('arrive').innerHTML=a;
+  placePanel();
+  // the stop note
+  const sn=$('stopnote');
+  if(st.stop===null)sn.hidden=true;
+  else{const z=STOPS[st.stop];sn.hidden=false;sn.innerHTML=`<div class="withfig"><div><p class="q">${z.q}</p><p>${z.a}</p>${z.fig?`<p class="mut">${LANESNOTE}</p>`:''}</div>${z.fig?`<div class="fig">${lanesFigure()}</div>`:''}</div><div class="nav"><span class="loc">Stop ${st.stop+1} of ${STOPS.length} · Paper I: ${z.loc}</span> <button class="sm" data-stopnav="-1"${st.stop===0?' disabled':''}>◀ previous</button><button class="sm" data-stopnav="1"${st.stop===STOPS.length-1?' disabled':''}>next ▶</button><button class="sm" data-stopnav="x">close</button></div>`}
+  document.querySelectorAll('#stopbtns button').forEach((b,i)=>{b.classList.toggle('on',st.stop===i);b.setAttribute('aria-pressed',st.stop===i)});
+  const V={line:'<b>Incidence diagram.</b> Exact: which numbers each edge joins, the order of counting, and under each number the faces and solids that arrive with it. Chosen: the heights of the arches.',
+    spiral:`<b>Projection tuned to ×${st.sp}.</b> Exact: one turn is one multiplication by ${st.sp}, so its edges and tinted bricks lie flat with no crossing. Chosen: everything about the other primes, drawn as straight chords.`,
+    lattice:'<b>Shadow of a lattice.</b> Exact: every ×p edge is the same step for its prime, so tinted squares are true parallelograms. Chosen: the step directions and the angle of view. Count steps are dashed because they have no fixed length here.'};
+  $('viewnote').innerHTML=V[st.view];
+  const press=(sel,f)=>document.querySelectorAll(sel).forEach(b=>{const on=f(b);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  press('#views button',b=>b.dataset.view===st.view);press('#pols button',b=>b.dataset.pol===st.pol);press('#spsel button',b=>+b.dataset.sp===st.sp);
+  $('spsel').style.display=st.view==='spiral'?'':'none';$('rot').style.display=st.view==='lattice'?'':'none';
+  $('N').value=N;$('Nbox').value=N;$('yaw').value=st.yaw;$('tilt').value=st.tilt;
+  for(const k in st.show)$('sh_'+k).checked=st.show[k];for(const k in st.pr)$('pr_'+k).checked=st.pr[k];
+  $('col_op').checked=st.col==='op';$('col_share').checked=st.col==='share';
+  $('legend').innerHTML=st.col==='op'?[['count','count step'],[2,'×2'],[3,'×3'],[5,'×5'],[7,'×7'],['big','×11 and larger']].map(e=>`<span style="white-space:nowrap;margin-right:9px"><i class="sw" style="background:${HEX[e[0]]}"></i> ${e[1]}</span>`).join('')+'<br>Markers: ▭ brick · □ square · ◇ room · ◆ cube · ✶ four-cell. Dashed outline: touches the cup. Dot at its left: new at this cutoff. Gold: selected or marked.'
+    :['no face','one face (a free edge)','two faces (a seam)','three or more (branching)'].map((t,i)=>`<span style="white-space:nowrap;margin-right:9px"><i class="sw" style="background:${SHARE[i]}"></i> ${t}</span>`).join('');
+}
+// the address of the page records the view, so that a view can be bookmarked or cited
+let hashTimer=null, lastHash='';
+function toHash(){const q=[];
+  if(st.N!==DEF.N)q.push('N='+st.N);if(st.pol!==DEF.pol)q.push('c='+st.pol);if(st.view!==DEF.view)q.push('v='+st.view);
+  if(st.view==='spiral'&&st.sp!==DEF.sp)q.push('turn='+st.sp);if(st.view==='lattice'&&(st.yaw!==DEF.yaw||st.tilt!==DEF.tilt))q.push('yaw='+st.yaw,'tilt='+st.tilt);
+  if(st.col!=='op')q.push('col=share');if(st.sel!==null)q.push('sel='+(typeof st.sel==='number'?st.sel:compId(BY[st.sel])));
+  if(st.lens)q.push('lens='+st.lens);if(st.om.size)q.push('out='+W10.nine.map(f=>st.om.has(f)?'1':'0').join(''));
+  if(st.fail)q.push('ring=1');if(st.tie)q.push('tie='+st.tie);
+  const hid=Object.keys(st.show).filter(k=>!st.show[k]), np=Object.keys(st.pr).filter(k=>!st.pr[k]);
+  if(hid.length)q.push('hide='+hid.join('.'));if(np.length)q.push('noprime='+np.join('.'));
+  if(st.stop!==null)q.push('stop='+(st.stop+1));
+  return q.length?'#'+q.join('&'):''}
+function syncHash(){const h=toHash();if(h===lastHash)return;lastHash=h;try{history.replaceState(null,'',h||'#')}catch(e){}}
+function fromHash(){
+  const h=(location.hash||'').replace(/^#/,'');if(!h)return false;
+  const q={};for(const kv of h.split('&')){const i=kv.indexOf('=');if(i>0){try{q[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))}catch(e){}}}
+  const int=(v,lo,hi,d)=>{const n=parseInt(v,10);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d};
+  st.N=int(q.N,0,NMAX,DEF.N);st.pol=POLNAME[q.c]?q.c:DEF.pol;st.view=VIEWNAME[q.v]?q.v:DEF.view;
+  st.sp=[2,3,5,7].includes(+q.turn)?+q.turn:DEF.sp;st.yaw=int(q.yaw,-180,180,DEF.yaw);st.tilt=int(q.tilt,-85,85,DEF.tilt);st.col=q.col==='share'?'share':'op';
+  st.sel=q.sel!==undefined?parseCell(q.sel):null;st.lens=LENSES.includes(q.lens)?q.lens:null;
+  st.om=new Set();if(/^[01]{9}$/.test(q.out||''))W10.nine.forEach((f,i)=>{if(q.out[i]==='1')st.om.add(f)});
+  st.fail=q.ring==='1';st.tie=TIES.includes(q.tie)?q.tie:null;
+  const hid=(q.hide||'').split('.'), np=(q.noprime||'').split('.');for(const k in st.show)st.show[k]=!hid.includes(k);for(const k in st.pr)st.pr[k]=!np.includes(k);
+  const z=parseInt(q.stop,10);st.stop=z>=1&&z<=STOPS.length?z-1:null;
+  if(st.stop!==null&&Object.keys(q).length===1)stopState(st.stop); // an address that names only a stop opens that stop
+  lastHash='#'+h;wantFit=true;return true}
+function set(k,v,fit){st[k]=v;if(fit)wantFit=true;render()}
+function setN(n,keepStop){n=Math.max(0,Math.min(NMAX,n|0));st.N=n;if(!keepStop)st.stop=null;wantFit=true;render()}
+function goTo(target){ // select a site or a cell, raising the cutoff if it has not been admitted yet
+  const b=typeof target==='number'?(st.pol==='positive'&&target===0?null:target):BY[target].born[st.pol];
+  if(b!==null&&b>st.N){st.N=b;st.stop=null;wantFit=true}
+  set('sel',target)}
+function saveSVG(){ // the current drawing as a file; its text stays text
+  const s=svg.cloneNode(true), ns='http://www.w3.org/2000/svg';
+  ['id','role','aria-label','style'].forEach(a=>s.removeAttribute(a));
+  s.setAttribute('width',Math.round(vb[2]*3));s.setAttribute('height',Math.round(vb[3]*3));
+  s.querySelectorAll('path[stroke-opacity="0"]').forEach(e=>e.remove());s.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
+  const d=document.createElementNS(ns,'desc');
+  d.textContent=`Integer Cell Atlas Explorer v1.0: ${VIEWNAME[st.view]}, cutoff ${st.N}, ${POLNAME[st.pol]} carrier. Supplement to Kelly Heaton, Relational Necessity, Paper I v1.0, doi:10.5281/zenodo.24600070. Lengths, angles and crossings are choices of the drawing.`;
+  s.insertBefore(d,s.firstChild);
+  const text='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(s)+'\n', name=`integer-cell-atlas_cutoff-${st.N}_${st.pol}_${st.view}.svg`;
+  const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  let framed=true;try{framed=window.self!==window.top}catch(e){}
+  // a page shown inside another page is often not allowed to start a download: there, copy the drawing instead and say so
+  if(framed&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>{$('cross').textContent='Drawing copied as SVG text. Paste it into a text file named '+name},download);
+  else download()}
+$('shows').innerHTML=[['count','count steps'],['mult','multiplication edges'],['faces','faces'],['solids','solids'],['four','four-cells'],['labels','number labels']].map(e=>`<label class="ck"><input type="checkbox" id="sh_${e[0]}" data-show="${e[0]}" checked> ${e[1]}</label>`).join('');
+$('primes').innerHTML=[[2,'×2'],[3,'×3'],[5,'×5'],[7,'×7'],['big','×11 and larger']].map(e=>`<label class="ck"><input type="checkbox" id="pr_${e[0]}" data-pr="${e[0]}" checked> <i class="sw" style="background:${HEX[e[0]]}"></i> ${e[1]}</label>`).join('');
+$('jumps').innerHTML+=[6,9,10,15,21,30,42,105,150].map(n=>`<button class="sm" data-jump="${n}">${n}</button>`).join('');
+$('stopbtns').innerHTML=STOPS.map((z,i)=>`<button class="sm" data-stop="${i}" title="Paper I: ${esc(z.loc)}">${i+1} · ${esc(z.t)}</button>`).join('');
+{const a=CELLS.filter(c=>c.dim===1&&c.k==='Q'&&c.n>0).map(c=>[c.corners[0],c.corners[c.corners.length-1]]);let x=0;
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if((p[0]<q[0]&&q[0]<p[1]&&p[1]<q[1])||(q[0]<p[0]&&p[0]<q[1]&&q[1]<p[1]))x++}
+  $('t_arch').textContent=x.toLocaleString('en-US')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-view],[data-pol],[data-sp],[data-jump],[data-go],[data-gon],[data-lens],[data-pre],[data-stop],[data-stopnav]');if(!t)return;
+  if(t.dataset.stop!==undefined){applyStop(+t.dataset.stop);return}
+  if(t.dataset.stopnav){if(t.dataset.stopnav==='x'){st.stop=null;render()}else applyStop(st.stop+(+t.dataset.stopnav));return}
+  if(t.dataset.lens!==undefined){st.lens=t.dataset.lens||null;st.stop=null;render();return}
+  if(t.dataset.pre){const keep=t.dataset.pre==='nine'?W10.nine:W10.pass[t.dataset.pre].faces;st.om=new Set(W10.nine.filter(f=>!keep.includes(f)));if(st.lens==='p7'||st.lens==='p8')st.lens=null;st.stop=null;render();return}
+  if(t.dataset.view)set('view',t.dataset.view,true);else if(t.dataset.pol){st.stop=null;set('pol',t.dataset.pol,true)}else if(t.dataset.sp)set('sp',+t.dataset.sp,true);
+  else if(t.dataset.jump)setN(+t.dataset.jump);else if(t.dataset.go){if(BY[t.dataset.go])goTo(BY[t.dataset.go].dim===0?BY[t.dataset.go].n:t.dataset.go)}
+  else if(t.dataset.gon)goTo(+t.dataset.gon)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.show){st.show[t.dataset.show]=t.checked;render()}else if(t.dataset.pr){st.pr[t.dataset.pr]=t.checked;render()}else if(t.name==='colm'){set('col',t.value)}else if(t.dataset.om){if(t.checked)st.om.delete(t.dataset.om);else st.om.add(t.dataset.om);st.stop=null;render()}else if(t.dataset.fail){st.fail=t.checked;render()}else if(t.name==='tie'){st.tie=t.dataset.tie||null;render()}});
+$('seekf').addEventListener('submit',e=>{e.preventDefault();const v=$('seek').value, r=v.trim()?parseCell(v):null, msg=$('seekmsg');
+  if(r===null){msg.textContent=v.trim()?'No such cell inside 150. Try 42, C(5), E2(3), B2(3), Q({2,3},1) or P:2:1.':'Type a number or the name of a cell.';return}
+  goTo(r);const c=typeof r==='number'?BY[cid('Q',[],r)]:BY[r];
+  msg.textContent=c.born[st.pol]===null?nameOf(c)+' is not part of the '+POLNAME[st.pol]+' carrier.':'Selected: '+nameOf(c)+'.'});
+$('N').addEventListener('input',e=>setN(+e.target.value));$('Nbox').addEventListener('change',e=>setN(+e.target.value));
+$('dn').addEventListener('click',()=>setN(st.N-1));$('up').addEventListener('click',()=>setN(st.N+1));
+$('yaw').addEventListener('input',e=>set('yaw',+e.target.value));$('tilt').addEventListener('input',e=>set('tilt',+e.target.value));
+function zoomBy(k,cx,cy){if(cx===undefined){cx=vb[0]+vb[2]/2;cy=vb[1]+vb[3]/2}vb=[cx-(cx-vb[0])*k,cy-(cy-vb[1])*k,vb[2]*k,vb[3]*k];svg.setAttribute('viewBox',vb.map(f1).join(' '))}
+$('zin').addEventListener('click',()=>zoomBy(.7));$('zout').addEventListener('click',()=>zoomBy(1/.7));$('zfit').addEventListener('click',()=>{wantFit=true;render()});$('save').addEventListener('click',saveSVG);
+function world(x,y){const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener('wheel',e=>{e.preventDefault();const w=world(e.clientX,e.clientY);zoomBy(e.deltaY>0?1.15:1/1.15,w.x,w.y)},{passive:false});
+// drag to move; two fingers to zoom
+const pts=new Map();let drag=null,pinch=0,moved=false;
+svg.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);downAt=renders;
+  if(pts.size===1){drag={x:e.clientX,y:e.clientY,vb:vb.slice(),k:1/svg.getScreenCTM().a};moved=false}
+  else if(pts.size===2){drag=null;moved=true;const p=[...pts.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}});
+window.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch>0){const p=[...pts.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(d>0){const w=world((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2);zoomBy(pinch/d,w.x,w.y);pinch=d}return}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+  if(moved){vb=[drag.vb[0]-dx*drag.k,drag.vb[1]-dy*drag.k,drag.vb[2],drag.vb[3]];svg.setAttribute('viewBox',vb.map(f1).join(' '))}});
+const lift=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size)drag=null};
+window.addEventListener('pointerup',lift);window.addEventListener('pointercancel',lift);
+svg.addEventListener('click',e=>{if(moved||renders!==downAt)return;const t=e.target.closest('[data-id],[data-n]');if(!t){set('sel',null);return}set('sel',t.dataset.n!==undefined?+t.dataset.n:t.dataset.id)});
+window.addEventListener('hashchange',()=>{if(location.hash!==lastHash&&(location.hash||lastHash)){if(!fromHash()){Object.assign(st,DEF,{sel:null,lens:null,fail:false,tie:null,stop:null});st.om=new Set();lastHash='';wantFit=true}render()}});
+fromHash();
+render();
+})();
+</script>
+</body>
+</html>

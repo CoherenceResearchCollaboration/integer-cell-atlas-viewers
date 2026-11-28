@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Please cite the paper below and identify the viewer and revision you used."
+title: "Integer Cell Atlas viewers"
+type: software
+version: "1.0"
+authors:
+  - family-names: Heaton
+    given-names: Kelly B.
+  - name: The Coherence Research Collaboration
+repository-code: "https://github.com/CoherenceResearchCollaboration/integer-cell-atlas-viewers"
+preferred-citation:
+  type: manuscript
+  title: "Relational Necessity: Paths, Attachments, and Invariants in the Integer Cell Atlas"
+  authors:
+    - family-names: Heaton
+      given-names: Kelly B.
+  year: 2026
+  version: "1.0"
+  doi: "10.5281/zenodo.24600070"
